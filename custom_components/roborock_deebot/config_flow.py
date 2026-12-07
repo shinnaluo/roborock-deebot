@@ -48,7 +48,9 @@ class RoborockFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Roborock."""
 
     VERSION = 1
-    CONNECTION_CLASS = config_entries.CONN_CLASS_CLOUD_POLL
+    # No CONNECTION_CLASS here on purpose: the constant is deprecated and the
+    # dhcp discovery step that used it is disabled, so the flow is only started
+    # by the user. Connection type lives in the manifest (iot_class).
 
     def __init__(self) -> None:
         """Initialize the config flow."""
@@ -217,9 +219,9 @@ class RoborockFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="password",
             data_schema=vol.Schema(
                 {
-                    vol.Required(
-                        CONF_ENTRY_PASSWORD, default=user_input.get(CONF_ENTRY_PASSWORD)
-                    ): str
+                    # Never echo the typed password back as a form default: it
+                    # would be sent to the browser again in plain text.
+                    vol.Required(CONF_ENTRY_PASSWORD): str
                 }
             ),
             errors=self._errors,
@@ -294,7 +296,7 @@ class RoborockFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     async def _pass_login(self, password: str) -> UserData | None:
         """Return UserData if login code is valid."""
         try:
-            _LOGGER.debug("Logging into Roborock account using email provided code")
+            _LOGGER.debug("Logging into Roborock account using the account password")
             login_data = await self._client.pass_login(password)
             return login_data
         except Exception as ex:  # pylint: disable=broad-except
