@@ -1,501 +1,333 @@
 """Config flow for Roborock."""
-from __future__ import annotations
 
+from collections.abc import Mapping
+from copy import deepcopy
 import logging
-from typing import Any
+from typing import Any, override
+from urllib.parse import urlparse
 
-import voluptuous as vol
-from homeassistant import config_entries
-from homeassistant.const import CONF_DEVICE_ID, CONF_HOST
-from homeassistant.core import callback
-from homeassistant.config_entries import ConfigFlowResult as FlowResult
-from roborock.web_api import RoborockApiClient
-from roborock.containers import UserData
-
-from . import ConfigEntryData, DeviceNetwork
-from .const import (
-    CAMERA,
-    CONF_BASE_URL,
-    CONF_BOTTOM,
-    CONF_CLOUD_INTEGRATION,
-    CONF_ENTRY_CODE,
-    CONF_ENTRY_PASSWORD,
-    CONF_ENTRY_USERNAME,
-    CONF_INCLUDE_IGNORED_OBSTACLES,
-    CONF_INCLUDE_NOGO,
-    CONF_INCLUDE_SHARED,
-    CONF_LEFT,
-    CONF_MAP_TRANSFORM,
-    CONF_RIGHT,
-    CONF_ROTATE,
-    CONF_SCALE,
-    CONF_SCAN_INTERVAL,
-    CONF_TOP,
-    CONF_TRIM,
-    CONF_USER_DATA,
-    DEFAULT_SCAN_INTERVAL,
-    DOMAIN,
-    MAX_SCAN_INTERVAL,
-    MIN_SCAN_INTERVAL,
-    VACUUM,
+import probatio
+from roborock.data import UserData
+from roborock.exceptions import (
+    RoborockAccountDoesNotExist,
+    RoborockException,
+    RoborockInvalidCode,
+    RoborockInvalidEmail,
+    RoborockTooFrequentCodeRequests,
+    RoborockUrlException,
 )
-from .utils import get_nested_dict, set_nested_dict
+from roborock.web_api import RoborockApiClient
+
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.const import CONF_REGION, CONF_USERNAME
+from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+
+from .const import (
+    CONF_BASE_URL,
+    CONF_ENTRY_CODE,
+    CONF_ROBOROCK_SERVER_URL,
+    CONF_SHOW_BACKGROUND,
+    CONF_SHOW_ROOMS,
+    CONF_SHOW_WALLS,
+    CONF_USER_DATA,
+    DEFAULT_DRAWABLES,
+    DOMAIN,
+    DRAWABLES,
+    REGION_AUTO,
+    REGION_CUSTOM,
+    REGION_OPTIONS,
+)
+from .coordinator import RoborockConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class RoborockFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
+class RoborockFlowHandler(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Roborock."""
 
     VERSION = 1
-    # No CONNECTION_CLASS here on purpose: the constant is deprecated and the
-    # dhcp discovery step that used it is disabled, so the flow is only started
-    # by the user. Connection type lives in the manifest (iot_class).
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Initialize the config flow."""
-        self._errors: dict[str, str] = {}
+        self._username: str | None = None
         self._client: RoborockApiClient | None = None
-        self._auth_method: str | None = None
-        self.username: str | None = None
-        self.user_data: UserData | None = None
-        self.discovered_devices: list[dict] | None = None
 
-    # async def async_step_dhcp(self, discovery_info: dhcp.DhcpServiceInfo) -> FlowResult:
-    #     """Handle a reauth flow."""
-    #     host = discovery_info.ip
-    #     macaddress = discovery_info.macaddress
-    #     entries = self.hass.config_entries.async_entries(DOMAIN)
-    #     for entry in entries:
-    #         data: ConfigEntryData = entry.data
-    #         device_network = data.get("device_network")
-    #         for _, network in device_network.items():
-    #             if network.get("ip") == host:
-    #                 network["mac"] = macaddress
-    #             if network.get("mac") == macaddress:
-    #                 network["ip"] = host
-    #             await self.async_set_unique_id(entry.unique_id)
-    #             self._abort_if_unique_id_configured(updates=data)
-    #     return await self.async_step_user()
-
-    async def async_step_reauth(self, entry_data: dict[str, Any]) -> FlowResult:
-        """Start a re-authentication without dropping the existing entry."""
-        self.username = entry_data.get(CONF_ENTRY_USERNAME)
-        self._auth_method = CONF_ENTRY_PASSWORD
-        if self.username:
-            self._client = RoborockApiClient(self.username)
-        return await self.async_step_reauth_confirm()
-
-    async def async_step_reauth_confirm(
-            self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Refresh the stored token of the existing entry."""
-        entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
-        if entry is None or not self.username or self._client is None:
-            return self.async_abort(reason="unknown_entry")
-
-        self._errors.clear()
-        if user_input is not None:
-            pwd = user_input.get(CONF_ENTRY_PASSWORD)
-            if pwd:
-                self.user_data = await self._pass_login(pwd)
-                if self.user_data:
-                    self.hass.config_entries.async_update_entry(
-                        entry,
-                        data={
-                            **entry.data,
-                            CONF_USER_DATA: self.user_data.as_dict(),
-                            CONF_BASE_URL: await self._async_base_url(),
-                        },
-                    )
-                    await self.hass.config_entries.async_reload(entry.entry_id)
-                    return self.async_abort(reason="reauth_successful")
-                self._errors["base"] = "auth"
-
-        return self.async_show_form(
-            step_id="reauth_confirm",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_ENTRY_PASSWORD): str,
-                }
-            ),
-            description_placeholders={CONF_ENTRY_USERNAME: self.username},
-            errors=self._errors,
-        )
-
+    @override
     async def async_step_user(
-            self, _user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle a flow initialized by the user."""
-        return self.async_show_menu(
-            step_id="user", menu_options=[CONF_ENTRY_CODE, CONF_ENTRY_PASSWORD]
-        )
+        errors: dict[str, str] = {}
 
-    async def async_step_email(
-            self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Handle a flow initialized by the user."""
-        self._errors.clear()
-
-        if user_input and user_input[CONF_ENTRY_USERNAME]:
-            username = user_input[CONF_ENTRY_USERNAME]
-            await self.async_set_unique_id(username)
-            self._abort_if_unique_id_configured()
-            self.username = username
-            if self._auth_method == CONF_ENTRY_CODE:
-                client = await self._request_code(username)
-                if client:
-                    self._client = client
-                    return await self.async_step_code(user_input)
-                self._errors["base"] = "auth"
-            elif self._auth_method == CONF_ENTRY_PASSWORD:
-                client = RoborockApiClient(username)
-                if client:
-                    self._client = client
-                    return await self.async_step_password(user_input)
-                self._errors["base"] = "auth"
+        if user_input is not None:
+            username = user_input[CONF_USERNAME]
+            region = user_input[CONF_REGION]
+            self._username = username
+            _LOGGER.debug("Requesting code for Roborock account")
+            if region == REGION_CUSTOM:
+                return await self.async_step_custom_url()
+            base_url = None
+            if region != REGION_AUTO:
+                base_url = f"https://{region}iot.roborock.com"
+            self._client = RoborockApiClient(
+                username,
+                base_url=base_url,
+                session=async_get_clientsession(self.hass),
+            )
+            errors = await self._request_code()
+            if not errors:
+                return await self.async_step_code()
 
         return self.async_show_form(
-            step_id="email",
-            data_schema=vol.Schema(
+            step_id="user",
+            data_schema=probatio.Schema(
                 {
-                    vol.Required(
-                        CONF_ENTRY_USERNAME, default=user_input.get(
-                            CONF_ENTRY_USERNAME) if user_input else None
-                    ): str
+                    probatio.Required(CONF_USERNAME): str,
+                    probatio.Required(CONF_REGION, default=REGION_AUTO): SelectSelector(
+                        SelectSelectorConfig(
+                            options=REGION_OPTIONS,
+                            mode=SelectSelectorMode.DROPDOWN,
+                            translation_key="region",
+                        )
+                    ),
                 }
             ),
-            errors=self._errors,
-            last_step=False,
+            errors=errors,
         )
+
+    async def async_step_custom_url(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Handle custom server URL entry."""
+        errors: dict[str, str] = {}
+        assert self._username
+        if user_input is not None:
+            url = user_input[CONF_ROBOROCK_SERVER_URL].strip()
+            parsed = urlparse(url)
+            if parsed.scheme not in ("http", "https") or not parsed.netloc:
+                errors[CONF_ROBOROCK_SERVER_URL] = "invalid_url_format"
+            else:
+                self._client = RoborockApiClient(
+                    self._username,
+                    base_url=url,
+                    session=async_get_clientsession(self.hass),
+                )
+                errors = await self._request_code()
+                if not errors:
+                    return await self.async_step_code()
+
+        return self.async_show_form(
+            step_id="custom_url",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(
+                        CONF_ROBOROCK_SERVER_URL,
+                        default=(
+                            user_input[CONF_ROBOROCK_SERVER_URL]
+                            if user_input is not None
+                            else "https://usiot.roborock.com"
+                        ),
+                    ): TextSelector(TextSelectorConfig(type=TextSelectorType.URL)),
+                }
+            ),
+            errors=errors,
+        )
+
+    async def _request_code(self) -> dict:
+        assert self._client
+        errors: dict[str, str] = {}
+        try:
+            await self._client.request_code_v4()
+        except RoborockAccountDoesNotExist:
+            errors["base"] = "invalid_email"
+        except RoborockUrlException:
+            errors["base"] = "unknown_url"
+        except RoborockInvalidEmail:
+            errors["base"] = "invalid_email_format"
+        except RoborockTooFrequentCodeRequests:
+            errors["base"] = "too_frequent_code_requests"
+        except RoborockException:
+            _LOGGER.exception("Unexpected exception")
+            errors["base"] = "unknown_roborock"
+        except Exception:
+            _LOGGER.exception("Unexpected exception")
+            errors["base"] = "unknown"
+        return errors
 
     async def async_step_code(
-            self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
         """Handle a flow initialized by the user."""
-        self._errors.clear()
-
-        if not user_input:
-            self._auth_method = CONF_ENTRY_CODE
-            return self._show_email_form()
-
-        code = user_input.get(CONF_ENTRY_CODE)
-        if code:
-            self.user_data = await self._code_login(code)
-            if self.username and self.user_data:
-                return await self._create_entry(self.username, self.user_data)
-            self._errors["base"] = "no_device"
+        errors: dict[str, str] = {}
+        assert self._client
+        assert self._username
+        if user_input is not None:
+            code = user_input[CONF_ENTRY_CODE]
+            _LOGGER.debug("Logging into Roborock account using email provided code")
+            try:
+                user_data = await self._client.code_login_v4(code)
+            except RoborockInvalidCode:
+                errors["base"] = "invalid_code"
+            except RoborockAccountDoesNotExist:
+                errors["base"] = "invalid_email_or_region"
+            except RoborockException:
+                _LOGGER.exception("Unexpected exception")
+                errors["base"] = "unknown_roborock"
+            except Exception:
+                _LOGGER.exception("Unexpected exception")
+                errors["base"] = "unknown"
+            else:
+                await self.async_set_unique_id(user_data.rruid)
+                if self.source == SOURCE_REAUTH:
+                    self._abort_if_unique_id_mismatch(reason="wrong_account")
+                    reauth_entry = self._get_reauth_entry()
+                    return self.async_update_reload_and_abort(
+                        reauth_entry, data_updates={CONF_USER_DATA: user_data.as_dict()}
+                    )
+                self._abort_if_unique_id_configured(error="already_configured_account")
+                return await self._create_entry(self._client, self._username, user_data)
 
         return self.async_show_form(
             step_id="code",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_ENTRY_CODE, default=user_input.get(CONF_ENTRY_CODE)
-                    ): str
-                }
-            ),
-            errors=self._errors,
+            data_schema=probatio.Schema({probatio.Required(CONF_ENTRY_CODE): str}),
+            errors=errors,
         )
 
-    async def async_step_password(
-            self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Handle a flow initialized by the user."""
-        self._errors.clear()
-
-        if not user_input:
-            self._auth_method = CONF_ENTRY_PASSWORD
-            return self._show_email_form()
-
-        pwd = user_input.get(CONF_ENTRY_PASSWORD)
-        if pwd:
-            self.user_data = await self._pass_login(pwd)
-            if self.username and self.user_data:
-                return await self._create_entry(self.username, self.user_data)
-            self._errors["base"] = "no_device"
-
-        return self.async_show_form(
-            step_id="password",
-            data_schema=vol.Schema(
-                {
-                    # Never echo the typed password back as a form default: it
-                    # would be sent to the browser again in plain text.
-                    vol.Required(CONF_ENTRY_PASSWORD): str
-                }
-            ),
-            errors=self._errors,
+    @override
+    async def async_step_dhcp(
+        self, discovery_info: DhcpServiceInfo
+    ) -> ConfigFlowResult:
+        """Handle a flow started by a dhcp discovery."""
+        await self._async_handle_discovery_without_unique_id()
+        device_registry = dr.async_get(self.hass)
+        devices = device_registry.async_get_devices(
+            connections={(dr.CONNECTION_NETWORK_MAC, discovery_info.macaddress)}
         )
+        if any(
+            identifier[0] == DOMAIN
+            for device in devices
+            for identifier in device.identifiers
+        ):
+            return self.async_abort(reason="already_configured")
+        return await self.async_step_user()
 
-    def _show_email_form(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Show the configuration form to provide user email."""
-        if user_input is None:
-            user_input = {}
-        return self.async_show_form(
-            step_id="email",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_ENTRY_USERNAME, default=user_input.get(CONF_ENTRY_USERNAME)
-                    ): str
-                }
-            ),
-            errors=self._errors,
-            last_step=False,
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Perform reauth upon an API authentication error."""
+        self._username = entry_data[CONF_USERNAME]
+        assert self._username
+        self._client = RoborockApiClient(
+            self._username,
+            base_url=entry_data[CONF_BASE_URL],
+            session=async_get_clientsession(self.hass),
         )
+        return await self.async_step_reauth_confirm()
 
-    async def _create_entry(self, username: str, user_data: UserData) -> FlowResult:
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm reauth dialog."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._request_code()
+            if not errors:
+                return await self.async_step_code()
+        return self.async_show_form(step_id="reauth_confirm", errors=errors)
+
+    async def _create_entry(
+        self, client: RoborockApiClient, username: str, user_data: UserData
+    ) -> ConfigFlowResult:
         """Finished config flow and create entry."""
         return self.async_create_entry(
             title=username,
             data={
-                CONF_ENTRY_USERNAME: username,
+                CONF_USERNAME: username,
                 CONF_USER_DATA: user_data.as_dict(),
-                CONF_BASE_URL: await self._async_base_url(),
+                CONF_BASE_URL: await client.base_url,
             },
         )
 
-    async def _async_base_url(self) -> str | None:
-        """Resolve the account region url.
-
-        ``RoborockApiClient.base_url`` is an async property in python-roborock
-        2.x, so it has to be awaited: storing the bare property would put a
-        coroutine object into the config entry and break saving it.
-        """
-        if self._client is None:
-            return None
-        try:
-            return await self._client.base_url
-        except Exception:  # pylint: disable=broad-except
-            _LOGGER.debug("Unable to resolve the Roborock base url", exc_info=True)
-            return None
-
-    async def _request_code(self, username: str) -> RoborockApiClient | None:
-        """Return true if credentials is valid."""
-        try:
-            _LOGGER.debug("Requesting code for Roborock account")
-            client = RoborockApiClient(username)
-            await client.request_code()
-            return client
-        except Exception as ex:  # pylint: disable=broad-except
-            _LOGGER.exception(ex)
-            self._errors["base"] = "auth"
-            return None
-
-    async def _code_login(self, code: str) -> UserData | None:
-        """Return UserData if login code is valid."""
-        try:
-            _LOGGER.debug("Logging into Roborock account using email provided code")
-            login_data = await self._client.code_login(code)
-            return login_data
-        except Exception as ex:  # pylint: disable=broad-except
-            _LOGGER.exception(ex)
-            self._errors["base"] = "auth"
-            return None
-
-    async def _pass_login(self, password: str) -> UserData | None:
-        """Return UserData if login code is valid."""
-        try:
-            _LOGGER.debug("Logging into Roborock account using the account password")
-            login_data = await self._client.pass_login(password)
-            return login_data
-        except Exception as ex:  # pylint: disable=broad-except
-            _LOGGER.exception(ex)
-            self._errors["base"] = "auth"
-            return None
-
     @staticmethod
     @callback
+    @override
     def async_get_options_flow(
-            config_entry: config_entries.ConfigEntry,
+        config_entry: RoborockConfigEntry,
     ) -> RoborockOptionsFlowHandler:
-        """Get the options flow for this handler."""
+        """Create the options flow."""
         return RoborockOptionsFlowHandler(config_entry)
 
 
-def discriminant(_: Any, validators: tuple):
-    """Handle discriminant function fo rotation schema."""
-    return reversed(list(validators))
+class RoborockOptionsFlowHandler(OptionsFlowWithReload):
+    """Handle an option flow for Roborock."""
 
-
-DEVICE_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_DEVICE_ID): str,
-    }
-)
-
-POSITIVE_FLOAT_SCHEMA = vol.All(vol.Coerce(float), vol.Range(min=0))
-ROTATION_SCHEMA = vol.All(
-    vol.Coerce(int),
-    vol.Coerce(str),
-    vol.In(["0", "90", "180", "270"]),
-    discriminant=discriminant,
-)
-PERCENT_SCHEMA = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
-
-CAMERA_VALUES = {
-    f"{CONF_MAP_TRANSFORM}:{CONF_SCALE}": 1.0,
-    f"{CONF_MAP_TRANSFORM}:{CONF_ROTATE}": 0,
-    f"{CONF_MAP_TRANSFORM}:{CONF_TRIM}:{CONF_LEFT}": 0.0,
-    f"{CONF_MAP_TRANSFORM}:{CONF_TRIM}:{CONF_RIGHT}": 0.0,
-    f"{CONF_MAP_TRANSFORM}:{CONF_TRIM}:{CONF_TOP}": 0.0,
-    f"{CONF_MAP_TRANSFORM}:{CONF_TRIM}:{CONF_BOTTOM}": 0.0,
-    CONF_INCLUDE_IGNORED_OBSTACLES: True,
-    CONF_INCLUDE_NOGO: True,
-}
-
-CAMERA_SCHEMA = {
-    f"{CONF_MAP_TRANSFORM}:{CONF_SCALE}": POSITIVE_FLOAT_SCHEMA,
-    f"{CONF_MAP_TRANSFORM}:{CONF_ROTATE}": ROTATION_SCHEMA,
-    f"{CONF_MAP_TRANSFORM}:{CONF_TRIM}:{CONF_LEFT}": PERCENT_SCHEMA,
-    f"{CONF_MAP_TRANSFORM}:{CONF_TRIM}:{CONF_RIGHT}": PERCENT_SCHEMA,
-    f"{CONF_MAP_TRANSFORM}:{CONF_TRIM}:{CONF_TOP}": PERCENT_SCHEMA,
-    f"{CONF_MAP_TRANSFORM}:{CONF_TRIM}:{CONF_BOTTOM}": PERCENT_SCHEMA,
-    CONF_INCLUDE_IGNORED_OBSTACLES: vol.Coerce(bool),
-    CONF_INCLUDE_NOGO: vol.Coerce(bool),
-}
-
-VACUUM_VALUES = {CONF_INCLUDE_SHARED: True}
-
-VACUUM_SCHEMA = {CONF_INCLUDE_SHARED: vol.Coerce(bool)}
-
-OPTION_VALUES = {
-    VACUUM: VACUUM_VALUES,
-    CAMERA: CAMERA_VALUES,
-}
-
-OPTION_SCHEMA = {
-    **{f"{VACUUM}.{vs_key}": vs_value for vs_key, vs_value in VACUUM_SCHEMA.items()},
-    **{f"{CAMERA}.{cs_key}": cs_value for cs_key, cs_value in CAMERA_SCHEMA.items()},
-}
-
-ROBOROCK_VALUES = {
-    CONF_CLOUD_INTEGRATION: False,
-    CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
-}
-
-ROBOROCK_SCHEMA = {
-    CONF_CLOUD_INTEGRATION: vol.Coerce(bool),
-    CONF_SCAN_INTERVAL: vol.All(
-        vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)
-    ),
-}
-
-
-class RoborockOptionsFlowHandler(config_entries.OptionsFlow):
-    """Roborock config flow options handler."""
-
-    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
-        """Initialize HACS options flow."""
-        self.config_entry = config_entry
-        self.options = dict(config_entry.options)
-        self.discovered_devices = None
+    def __init__(self, config_entry: RoborockConfigEntry) -> None:
+        """Initialize options flow."""
+        self.options = deepcopy(dict(config_entry.options))
 
     async def async_step_init(
-            self, _user_input: dict[str, Any] | None = None
-    ) -> FlowResult:  # pylint: disable=unused-argument
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Manage the options."""
-        return await self.async_step_user()
+        return await self.async_step_drawables()
 
-    async def async_step_user(
-            self, _user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Handle a flow initialized by the user."""
-        return self.async_show_menu(
-            step_id="user",
-            menu_options=[CAMERA, VACUUM, DOMAIN],
-        )
-
-    async def async_step_menu(
-            self, _user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Handle a flow initialized by the user."""
-        return self.async_show_menu(
-            step_id="user",
-            menu_options=[CAMERA, VACUUM, "configure_device"],
-        )
-
-    async def async_step_configure_device(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Finished config flow and create entry."""
-        errors = {}
-        if user_input:
-            host = user_input.get(CONF_HOST)
-            device_id = user_input.get(CONF_DEVICE_ID)
-            if not host or not device_id:
-                errors["base"] = "host_required"
-            else:
-                data: ConfigEntryData = self.config_entry.data
-                device_network = data.get("device_network")
-                device_network.update({host: DeviceNetwork(ip=host, mac="")})
-                self.hass.config_entries.async_update_entry(
-                    self.config_entry, data=data
+    async def async_step_drawables(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Manage the map object drawable options."""
+        if user_input is not None:
+            self.options[CONF_SHOW_BACKGROUND] = user_input.pop(CONF_SHOW_BACKGROUND)
+            self.options[CONF_SHOW_ROOMS] = user_input.pop(CONF_SHOW_ROOMS)
+            self.options[CONF_SHOW_WALLS] = user_input.pop(CONF_SHOW_WALLS)
+            self.options.setdefault(DRAWABLES, {}).update(user_input)
+            return self.async_create_entry(title="", data=self.options)
+        data_schema = {}
+        for drawable, default_value in DEFAULT_DRAWABLES.items():
+            data_schema[
+                probatio.Required(
+                    drawable.value,
+                    default=self.config_entry.options.get(DRAWABLES, {}).get(
+                        drawable, default_value
+                    ),
                 )
-                return await self._update_options()
-
+            ] = bool
+        data_schema[
+            probatio.Required(
+                CONF_SHOW_BACKGROUND,
+                default=self.config_entry.options.get(CONF_SHOW_BACKGROUND, False),
+            )
+        ] = bool
+        data_schema[
+            probatio.Required(
+                CONF_SHOW_ROOMS,
+                default=self.config_entry.options.get(CONF_SHOW_ROOMS, True),
+            )
+        ] = bool
+        data_schema[
+            probatio.Required(
+                CONF_SHOW_WALLS,
+                default=self.config_entry.options.get(CONF_SHOW_WALLS, True),
+            )
+        ] = bool
         return self.async_show_form(
-            step_id="configure_device",
-            data_schema=vol.Schema(DEVICE_SCHEMA),
-            errors=errors,
+            step_id=DRAWABLES,
+            data_schema=probatio.Schema(data_schema),
         )
-
-    async def async_step_camera(
-            self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Handle setup of camera."""
-        return await self._async_step_platform(
-            CAMERA, CAMERA_SCHEMA, CAMERA_VALUES, user_input
-        )
-
-    async def async_step_vacuum(
-            self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Handle setup of vacuum."""
-        return await self._async_step_platform(
-            VACUUM, VACUUM_SCHEMA, VACUUM_VALUES, user_input
-        )
-
-    async def async_step_roborock(
-            self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Handle setup of integration."""
-        return await self._async_step_platform(
-            DOMAIN, ROBOROCK_SCHEMA, ROBOROCK_VALUES, user_input
-        )
-
-    async def _async_step_platform(
-            self,
-            platform: str,
-            schema: dict[str, Any],
-            values: dict[str, Any],
-            user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
-        """Handle setup of various platforms."""
-        if user_input:
-            data: dict = {}
-            for key, value in user_input.items():
-                set_nested_dict(data, key, value)
-            if self.options:
-                self.options[platform] = data
-            else:
-                self.options = {platform: data}
-            return await self._update_options()
-        options = self.options.get(platform) if self.options else None
-        return self.async_show_form(
-            step_id=platform,
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        key,
-                        default=schema.get(key)(
-                            get_nested_dict(options or {}, key, value)
-                        ),
-                    ): schema.get(key)
-                    for key, value in values.items()
-                }
-            ),
-        )
-
-    async def _update_options(self) -> FlowResult:
-        """Update config entry options."""
-        return self.async_create_entry(title="", data=self.options)

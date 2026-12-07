@@ -1,29 +1,22 @@
 # Roborock Deebot
 
-石头（Roborock）扫地机器人的 Home Assistant 自定义集成，本地优先、云端兜底，不经过小米 MIoT。
+石头（Roborock）扫地机器人的 Home Assistant 自定义集成，domain `roborock_deebot`，与内置 `roborock` 并存不冲突。
 
-基于 `humbertogontijo/homeassistant-roborock` 的维护分支，已升级到 `python-roborock` 2.61.0 并补齐：
+2.0.0 起以 **Home Assistant 官方 `roborock` 组件为基线**（Apache-2.0），运行在 `python-roborock` 7.26.1 的
+traits 架构上，因此自带：
 
-- domain 改为 `roborock_deebot`，可与官方内置的 `roborock` 集成同时安装
-- token 失效走「重新认证」流程，不再删除已配置的集成与实体
-- `任务进行中`（`task_active`）二值传感器：暂停、中途回充、回程都算进行中，真正结束才变 off
-- 新版机型（如石头 P30 Pro，`roborock.vacuum.a306`）按设备上报能力判断，不再靠机型白名单
-- 集尘模式、当前地图（多楼层）、拖布烘干、机身灯光等可写实体
-- 简体中文翻译（实体、状态、故障码、配置流程）
-- 诊断信息下载（账号字段自动脱敏）
-- 基站动作按钮：清洗拖布、集尘（按基站能力自动出现）
-- 按房间名清扫服务 `roborock_deebot.vacuum_clean_segment_by_name`
-- 可调刷新间隔（10–600 秒）
-- 修复：设备不可达导致平台初始化崩溃、推送更新后实体报错、超时未捕获、`base_url` 存入 coroutine、
-  非拖布机型导致其余设备实体不创建
+- 协议全覆盖：V1 / A01（Dyad 洗地机、Zeo 洗衣机）/ B01-Q7 / B01-Q10
+- 逐台异步就绪：某台设备暂时连不上，配置项照常加载，设备恢复后自动出现（不再整条报错）
+- 地图用 `vacuum-map-parser-roborock` 渲染，支持图层、房间、禁区、障碍物照片
+- 约 90 个实体：耗材寿命、清洗/烘干、集尘、避障、洗地机与洗衣机
+- 4 个带返回值的服务：`get_maps`、`get_vacuum_current_position`、`set_vacuum_goto_position`、`set_vacuum_zoned_cleaning`
+- 新机型免改代码：P30 Pro（`roborock.vacuum.a306`）、`type_49_dock`、智能水量都在库里
 
-安装：HACS → 自定义存储库 → 添加本仓库 URL（类别：集成）→ 搜索 `Roborock Deebot` → 重启 HA →
-设置 → 设备与服务 → 添加集成 → `Roborock Deebot` → 用石头 App 邮箱登录。
+在官方组件之上保留的自有增量：
 
-完整说明见 [README](https://github.com/shinnaluo/roborock-deebot)。
+- `task_active` 二值传感器：暂停、中途回充、返航、洗拖布都算「任务进行中」，真正结束才变 off
+- 独立 domain `roborock_deebot`：实体、服务、存储键全部带前缀
+- 简体中文翻译（50 个语言文件来自官方构建，新实体键补齐中文）
+- 品牌图标、ruff + pytest 的 CI
 
-## Credits
-
-humbertogontijo（原始集成与 python-roborock）、blka（兼容补丁分支）、xiamy-summer/ha-ecovacs-deebot
-（基站按钮与中文翻译参考）、kaattz/roborock_plus（task_active 语义与 domain 避让思路）。
-MIT License.
+**需要 HA 2026.12 或更高。** 从 1.3.x 升级需删除旧条目后重新添加（库版本跨大代，`user_data` 结构不兼容）。

@@ -1,0 +1,10 @@
+Roborock Deebot
+Copyright (c) 2026 shinnaluo
+
+This product includes software developed at the Home Assistant project
+(https://www.home-assistant.io/), specifically the roborock integration
+from https://github.com/home-assistant/core, licensed under the Apache
+License, Version 2.0 (see LICENSE-APACHE).
+
+Earlier versions (1.x) were derived from blka/homeassistant-roborock
+(MIT License); that history remains in the git log.

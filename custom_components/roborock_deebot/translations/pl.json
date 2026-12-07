@@ -1,299 +1,268 @@
 {
-  "config": {
-    "step": {
-      "user": {
-        "description": "Wybierz metodę uwierzytelniania",
-        "menu_options": {
-          "code": "Zaloguj się za pomocą kodu uwierzytelniającego z e-maila",
-          "password": "Zaloguj się za pomocą hasła"
-        }
-      },
-      "email": {
-        "description": "Dane logowania (Roborock)",
-        "data": {
-          "username": "Nazwa użytkownika"
-        }
-      },
-      "code": {
-        "description": "Wpisz kod weryfikacyjny wysłany na Twój e-mail",
-        "data": {
-          "code": "Kod"
-        }
-      },
-      "password": {
-        "description": "Podaj hasło",
-        "data": {
-          "password": "Hasło"
-        }
-      }
-    },
-    "error": {
-      "no_device": "Nie znaleziono urządzenia na koncie Roborock",
-      "auth": "Logowanie nieudane. Sprawdź nazwę użytkownika lub hasło"
-    },
-    "abort": {
-      "already_configured": "Konto jest już skonfigurowane",
-      "already_in_progress": "Konto jest już w trakcie konfiguracji"
-    }
-  },
-  "options": {
-    "step": {
-      "user": {
-        "description": "Wybierz platformę do skonfigurowania",
-        "menu_options": {
-          "vacuum": "Odkurzacz",
-          "camera": "Kamera",
-          "roborock": "Roborock"
-        }
-      },
-      "camera": {
-        "description": "Opcje kamery",
-        "data": {
-          "map_transformation:scale": "Skala mapy",
-          "map_transformation:rotate": "Obrót mapy",
-          "map_transformation:trim:left": "Przycięcie mapy z lewej",
-          "map_transformation:trim:right": "Przycięcie mapy z prawej",
-          "map_transformation:trim:top": "Przycięcie mapy z góry",
-          "map_transformation:trim:bottom": "Przycięcie mapy od dołu",
-          "include_ignored_obstacles": "Pokaż zignorowane przeszkody",
-          "include_nogo": "Pokaż strefy zakazu ruchu"
-        }
-      },
-      "vacuum": {
-        "description": "IOpcje odkurzacza",
-        "data": {
-          "include_shared": "Uwzględnij urządzenia współdzielone"
-        }
-      },
-      "roborock": {
-        "description": "General settings",
-        "data": {
-          "cloud_integration": "Use cloud integration"
-        }
-      }
-    }
-  },
-  "entity": {
-    "button": {
-      "reset_sensor_consumable": {
-        "name": "Reset sensor consumable"
-      },
-      "reset_filter_consumable": {
-        "name": "Reset filter consumable"
-      },
-      "reset_side_brush_consumable": {
-        "name": "Reset side brush consumable"
-      },
-      "reset_main_brush_consumable": {
-        "name": "Reset main brush consumable"
-      }
-    },
-    "sensor": {
-      "current_error": {
-        "name": "Current error",
-        "state": {
-          "none": "zadne",
-          "lidar_blocked": "LiDAR lub laser zablokowany. Sprawdź, czy nie ma przeszkód i ponów próbę.",
-          "bumper_stuck": "Zderzak utknął. Oczyść go i lekko stuknij, aby go uwolnić.",
-          "wheels_suspended": "Koła zawieszone. Przesuń robota i uruchom ponownie.",
-          "cliff_sensor_error": "Błąd czujnika klifu. Wyczyść czujniki klifu, odsuń robota od spadków i uruchom ponownie.",
-          "main_brush_jammed": "Szczotka główna zakleszczona. Oczyścić szczotkę główną i łożyska.",
-          "side_brush_jammed": "Szczotka boczna zacięła się. Wyjmij i wyczyścić szczotkę boczną.",
-          "wheels_jammed": "Koła się zacięły. Przesuń robota i uruchom ponownie.",
-          "robot_trapped": "Robot uwięziony. Usuń przeszkody otaczające robota.",
-          "no_dustbin": "Brak pojemnika na śmieci. Zainstaluj kosz na śmieci i filtr.",
-          "low_battery": "Niski poziom baterii. Naładuj i ponów próbę.",
-          "charging_error": "Błąd ładowania. Oczyść styki ładowania i spróbuj ponownie.",
-          "battery_error": "Błąd baterii.",
-          "wall_sensor_dirty": "Zabrudzony czujnik ścian. Wyczyść czujnik ścian.",
-          "robot_tilted": "Robot jest przechylony. Przenieś na równy grunt i uruchom ponownie.",
-          "side_brush_error": "Błąd szczotki bocznej. Zresetuj robota.",
-          "fan_error": "Błąd wentylatora. Zresetuj robota.",
-          "vertical_bumper_pressed": "Pionowy zderzak wciśnięty. Przesuń robota i spróbuj ponownie.",
-          "dock_locator_error": "Błąd lokalizatora bazy. Wyczyść i spróbuj ponownie.",
-          "return_to_dock_fail": "Nie można wrócić do bazy. Usuń lokalizację bazy i ponów próbę.",
-          "nogo_zone_detected": "System VibraRise zaciął się. Sprawdź czy nie ma przeszkód.",
-          "vibrarise_jammed": "Robot na dywanie. Przenieś robota na podłogę i ponów próbę.",
-          "robot_on_carpet": "Filtr zablokowany lub mokry. Wyczyść, wysusz i spróbuj ponownie.",
-          "filter_blocked": "Wykryto strefę No-go lub niewidzialną ścianę. Przenieś robota z tego obszaru.",
-          "invisible_wall_detected": "Nie można przejść przez dywan. Przenieś robota przez dywan i uruchom ponownie.",
-          "cannot_cross_carpet": "Błąd wewnętrzny. Zresetuj robota.",
-          "internal_error": "Błąd wewnętrzny. Zresetuj robota."
-        }
-      },
-      "last_clean_start": {
-        "name": "Last clean start"
-      },
-      "last_clean_end": {
-        "name": "Last clean end"
-      },
-      "last_clean_duration": {
-        "name": "Last clean duration"
-      },
-      "last_clean_area": {
-        "name": "Last clean area"
-      },
-      "current_clean_duration": {
-        "name": "Current clean duration"
-      },
-      "current_clean_area": {
-        "name": "Current clean area"
-      },
-      "total_duration": {
-        "name": "Total duration"
-      },
-      "total_clean_area": {
-        "name": "Total clean area"
-      },
-      "total_clean_count": {
-        "name": "Total clean count"
-      },
-      "total_dust_collection_count": {
-        "name": "Total dust collection count"
-      },
-      "main_brush_left": {
-        "name": "Main brush left"
-      },
-      "side_brush_left": {
-        "name": "Side brush left"
-      },
-      "filter_left": {
-        "name": "Filter left"
-      },
-      "sensor_dirty_left": {
-        "name": "Sensor dirty left"
-      },
-      "dock_washing_mode": {
-        "name": "Dock washing mode"
-      },
-      "dock_dust_collection_mode": {
-        "name": "Dock dust collection mode"
-      },
-      "dock_mop_wash_mode_interval": {
-        "name": "Dock mop wash mode interval"
-      },
-      "current_map_selected": {
-        "name": "Current map selected"
-      },
-      "current_room": {
-        "name": "Current room"
-      },
-      "dock_status": {
-        "name": "Dock status"
-      },
-      "battery": {
-        "name": "Bateria"
-      }
-    },
-    "binary_sensor": {
-      "mop_attached": {
-        "name": "Mop attached"
-      },
-      "water_box_attached": {
-        "name": "Water box attached"
-      },
-      "water_shortage": {
-        "name": "Water shortage"
-      }
-    },
-    "select": {
-      "mop_mode": {
-        "name": "Mop mode",
-        "state": {
-          "standard": "Standard",
-          "deep": "Deep",
-          "deep_plus": "Deep+",
-          "custom": "Custom"
-        }
-      },
-      "mop_intensity": {
-        "name": "Mop intensity",
-        "state": {
-          "off": "Off",
-          "mild": "Mild",
-          "moderate": "Moderate",
-          "intense": "Intense",
-          "custom": "Custom",
-          "custom_water_flow": "Custom"
-        }
-      }
-    },
-    "vacuum": {
-      "roborock": {
-        "state_attributes": {
-          "fan_speed": {
-            "state": {
-              "auto": "Auto",
-              "balanced": "Balanced",
-              "custom": "Custom",
-              "gentle": "Gentle",
-              "off": "Off",
-              "max": "Max",
-              "max_plus": "Max+",
-              "medium": "Medium",
-              "quiet": "Quiet",
-              "silent": "Silent",
-              "standard": "Standard",
-              "turbo": "Turbo"
+    "config": {
+        "error": {
+            "invalid_code": "Wprowadzony kod jest nieprawid\u0142owy, sprawd\u017a go i spr\u00f3buj ponownie.",
+            "invalid_email": "Z wprowadzonym adresem e-mail nie jest skojarzone \u017cadne konto, spr\u00f3buj ponownie.",
+            "invalid_email_format": "Wyst\u0105pi\u0142 problem z formatowaniem wiadomo\u015bci e-mail \u2014 spr\u00f3buj ponownie.",
+            "unknown": "Nieoczekiwany b\u0142\u0105d"
+        },
+        "step": {
+            "code": {
+                "data": {
+                    "code": "Kod weryfikacyjny"
+                },
+                "description": "Wpisz kod weryfikacyjny wys\u0142any na Tw\u00f3j adres e-mail"
+            },
+            "reauth_confirm": {
+                "description": "Integracja Roborock wymaga ponownego uwierzytelnienia twojego konta",
+                "title": "Autoryzacja wygas\u0142a dla {name}"
+            },
+            "user": {
+                "data": {
+                    "username": "Adres e-mail"
+                },
+                "description": "Wpisz sw\u00f3j adres e-mail Roborock."
             }
-          },
-          "status": {
-            "state": {
-              "starting": "Starting",
-              "charger_disconnected": "Charger disconnected",
-              "idle": "Idle",
-              "remote_control_active": "Remote control active",
-              "cleaning": "Cleaning",
-              "returning_home": "Returning home",
-              "manual_mode": "Manual mode",
-              "charging": "Charging",
-              "charging_problem": "Charging problem",
-              "paused": "Paused",
-              "spot_cleaning": "Spot cleaning",
-              "error": "Error",
-              "shutting_down": "Shutting down",
-              "updating": "Updating",
-              "docking": "Docking",
-              "going_to_target": "Going to target",
-              "zoned_cleaning": "Zoned cleaning",
-              "segment_cleaning": "Segment cleaning",
-              "emptying_the_bin": "Emptying the bin",
-              "washing_the_mop": "Washing the mop",
-              "going_to_wash_the_mop": "Going to wash the mop",
-              "charging_complete": "Charging complete",
-              "device_offline": "Device offline"
-            }
-          }
         }
-      }
     },
-    "time": {
-      "dnd_start": {
-        "name": "DnD start"
-      },
-      "dnd_end": {
-        "name": "DnD end"
-      },
-      "valley_electricity_start": {
-        "name": "Off-Peak charging start"
-      },
-      "valley_electricity_end": {
-        "name": "Off-Peak charging end"
-      }
+    "entity": {
+        "binary_sensor": {
+            "mop_attached": {
+                "name": "Mop przymocowany"
+            },
+            "mop_drying_status": {
+                "name": "Suszenie mopa"
+            },
+            "water_box_attached": {
+                "name": "Pod\u0142\u0105czony zbiornik wody"
+            },
+            "water_shortage": {
+                "name": "Brak wody"
+            }
+        },
+        "select": {
+            "cleaning_mode": {
+                "state": {
+                    "vac_and_mop": "Odkurzanie i mycie",
+                    "vacuum": "Odkurzanie"
+                }
+            },
+            "mop_intensity": {
+                "name": "Intensywno\u015b\u0107 mopa",
+                "state": {
+                    "custom": "niestandardowy",
+                    "extreme": "Ekstremalny",
+                    "high": "wysoki",
+                    "intense": "Wysoka",
+                    "low": "niski",
+                    "medium": "\u015bredni",
+                    "mild": "\u0142agodna",
+                    "moderate": "umiarkowana",
+                    "off": "wy\u0142\u0105czono",
+                    "vac_followed_by_mop": "Odkurzanie, a nast\u0119pnie mopowanie"
+                }
+            },
+            "mop_mode": {
+                "name": "Tryb mopa",
+                "state": {
+                    "custom": "niestandardowy",
+                    "deep": "g\u0142\u0119boki",
+                    "deep_plus": "g\u0142\u0119boki+",
+                    "fast": "Szybko",
+                    "standard": "normalny"
+                }
+            },
+            "program": {
+                "state": {
+                    "socks": "Skarpety",
+                    "synthetics": "Syntetyczne",
+                    "twenty_c": "20\u00b0C",
+                    "underwear": "Bielizna",
+                    "wool": "We\u0142na"
+                }
+            },
+            "softener_type": {
+                "name": "Typ zmi\u0119kczacza",
+                "state": {
+                    "empty": "pusto",
+                    "high": "wysoki",
+                    "low": "niski",
+                    "medium": "\u015bredni"
+                }
+            },
+            "temperature": {
+                "name": "Temperatura wody",
+                "state": {
+                    "30": "30\u00b0C",
+                    "40": "40\u00b0C",
+                    "60": "60\u00b0C",
+                    "90": "90\u00b0C",
+                    "auto": "auto"
+                }
+            }
+        },
+        "sensor": {
+            "a01_error": {
+                "state": {
+                    "battery_under_10": "Bateria poni\u017cej 10%",
+                    "low_battery": "Niski poziom baterii",
+                    "none": "brak"
+                }
+            },
+            "a01_status": {
+                "state": {
+                    "mop_washing": "mycie mopa",
+                    "updating": "Aktualizacja"
+                }
+            },
+            "cleaning_area": {
+                "name": "Obszar sprz\u0105tania"
+            },
+            "cleaning_time": {
+                "name": "Czas czyszczenia"
+            },
+            "current_room": {
+                "name": "Obecny pok\u00f3j"
+            },
+            "dock_error": {
+                "name": "B\u0142\u0105d stacji dokowania"
+            },
+            "filter_time_left": {
+                "name": "Pozosta\u0142 czas filtrowania"
+            },
+            "last_clean_end": {
+                "name": "Koniec ostatniego czyszczenia"
+            },
+            "last_clean_start": {
+                "name": "Pocz\u0105tek ostatniego czyszczenia"
+            },
+            "main_brush_time_left": {
+                "name": "Pozosta\u0142 czas szczotki g\u0142\u00f3wnej"
+            },
+            "mop_drying_remaining_time": {
+                "name": "Pozosta\u0142y czas suszenia mopa"
+            },
+            "sensor_time_left": {
+                "name": "Pozosta\u0142 czas sensora"
+            },
+            "side_brush_time_left": {
+                "name": "Pozosta\u0142 czas szczotki bocznej"
+            },
+            "status": {
+                "name": "Status",
+                "state": {
+                    "charger_disconnected": "\u0142adowarka od\u0142\u0105czona",
+                    "charging_complete": "\u0141adowanie zako\u0144czone",
+                    "charging_problem": "Problem z \u0142adowaniem",
+                    "cleaning": "Czyszczenie",
+                    "device_offline": "Urz\u0105dzenie offline",
+                    "docking": "Dokowanie",
+                    "emptying_the_bin": "Opr\u00f3\u017cnianie kosza",
+                    "going_to_target": "zmierzam do celu",
+                    "going_to_wash_the_mop": "zmierzam umy\u0107 mopa",
+                    "idle": "brak aktywno\u015bci",
+                    "manual_mode": "tryb r\u0119czny",
+                    "paused": "wstrzymano",
+                    "remote_control_active": "zdalne sterowanie aktywne",
+                    "returning_home": "wracam do domu",
+                    "segment_cleaning": "czyszczenie segment\u00f3w",
+                    "shutting_down": "wy\u0142\u0105czanie",
+                    "spot_cleaning": "czyszczenie punktowe",
+                    "starting": "start",
+                    "updating": "Aktualizacja",
+                    "washing_the_mop": "Mycie mopa",
+                    "zoned_cleaning": "Czyszczenie strefowe"
+                }
+            },
+            "total_cleaning_area": {
+                "name": "Ca\u0142kowity obszar sprz\u0105tania"
+            },
+            "total_cleaning_count": {
+                "name": "\u0141\u0105cznie czyszcze\u0144"
+            },
+            "total_cleaning_time": {
+                "name": "Ca\u0142kowity czas czyszczenia"
+            },
+            "vacuum_error": {
+                "name": "B\u0142\u0105d odkurzacza",
+                "state": {
+                    "battery_error": "B\u0142\u0105d baterii",
+                    "charging_error": "B\u0142\u0105d \u0142adowania",
+                    "clear_water_box_exception": "Zbiornik na czyst\u0105 wod\u0119 jest pusty",
+                    "clear_water_box_hoare": "Sprawd\u017a zbiornik na czyst\u0105 wod\u0119",
+                    "collect_dust_error_4": "B\u0142\u0105d napi\u0119cia stacji dokuj\u0105cej",
+                    "compass_error": "Wykryto silne pole magnetyczne",
+                    "dirty_water_box_hoare": "Sprawd\u017a zbiornik na brudn\u0105 wod\u0119",
+                    "dock": "Stacja dokuj\u0105ca nie jest pod\u0142\u0105czona do zasilania",
+                    "dock_locator_error": "B\u0142\u0105d lokalizatora stacji dokuj\u0105cej",
+                    "fan_error": "B\u0142\u0105d wentylatora",
+                    "filter_blocked": "Filtr zablokowany",
+                    "internal_error": "B\u0142\u0105d wewn\u0119trzny",
+                    "invisible_wall_detected": "Wykryto wirualn\u0105 \u015bcian\u0119",
+                    "lidar_blocked": "Lidar zablokowany",
+                    "light_touch": "B\u0142\u0105d czujnika detekcji \u015bciany",
+                    "low_battery": "S\u0142aba bateria",
+                    "main_brush_jammed": "G\u0142\u00f3wna szczotka zaci\u0119ta",
+                    "none": "brak",
+                    "return_to_dock_fail": "Nieudany powr\u00f3t do stacji dokuj\u0105cej",
+                    "robot_on_carpet": "Robot na dywanie",
+                    "robot_tilted": "Robot przechylony",
+                    "robot_trapped": "Robot uwi\u0119ziony",
+                    "side_brush_error": "B\u0142\u0105d szczotki bocznej",
+                    "side_brush_jammed": "Zablokowana szczotka boczna",
+                    "visual_sensor": "B\u0142\u0105d kamery",
+                    "wall_sensor_dirty": "Czujnik detekcji \u015bciany zabrudzony"
+                }
+            },
+            "zeo_error": {
+                "state": {
+                    "none": "brak"
+                }
+            }
+        },
+        "switch": {
+            "child_lock": {
+                "name": "Blokada przed dzie\u0107mi"
+            },
+            "dnd_switch": {
+                "name": "Nie przeszkadza\u0107"
+            }
+        },
+        "vacuum": {
+            "roborock": {
+                "state_attributes": {
+                    "fan_speed": {
+                        "state": {
+                            "balanced": "zr\u00f3wnowa\u017cony",
+                            "custom": "niestandardowy",
+                            "gentle": "delikatny",
+                            "medium": "\u015bredni",
+                            "off": "wy\u0142\u0105czono",
+                            "standard": "normalny",
+                            "turbo": "turbo"
+                        }
+                    }
+                }
+            }
+        }
     },
-    "switch": {
-      "child_lock": {
-        "name": "Child lock"
-      },
-      "flow_led_status": {
-        "name": "Status Indicator Light"
-      },
-      "dnd_switch": {
-        "name": "DnD switch"
-      },
-      "valley_electricity_switch": {
-        "name": "Valley electricity switch"
-      }
+    "exceptions": {
+        "invalid_credentials": {
+            "message": "Nieprawid\u0142owe dane uwierzytelniaj\u0105ce."
+        }
+    },
+    "issues": {
+        "cloud_api_used": {
+            "description": "Integracja Roborock nie mo\u017ce po\u0142\u0105czy\u0107 si\u0119 bezpo\u015brednio z {device_name} i prze\u0142\u0105cza si\u0119 na API w chmurze. Nie jest to zalecane, poniewa\u017c mo\u017ce to prowadzi\u0107 do ograniczenia przepustowo\u015bci. Udost\u0119pnij sw\u00f3j odkurzacz w sieci lokalnej za pomoc\u0105 instancji Home Assistant."
+        }
+    },
+    "options": {
+        "step": {
+            "drawables": {
+                "data": {
+                    "mop_path": "Scie\u017cka mopa"
+                }
+            }
+        }
     }
-  }
 }

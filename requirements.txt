@@ -1,4 +1,4 @@
 # Runtime requirements of the custom component.
-# Home Assistant itself is provided by the test harness, so it is not pinned here.
-python-roborock==2.61.0
-Pillow>=10.0.0
+# Home Assistant itself is provided by the running instance.
+python-roborock==7.26.1
+vacuum-map-parser-roborock==0.1.5

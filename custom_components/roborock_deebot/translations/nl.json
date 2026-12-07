@@ -1,299 +1,916 @@
 {
-  "config": {
-    "step": {
-      "user": {
-        "description": "Select an authentication method",
-        "menu_options": {
-          "code": "Login with email authentication code",
-          "password": "Login with password"
-        }
-      },
-      "email": {
-        "description": "Jouw Roborock logingegevens",
-        "data": {
-          "username": "Gebruikersnaam"
-        }
-      },
-      "code": {
-        "description": "Type the verification code sent to your email",
-        "data": {
-          "code": "Verification code"
-        }
-      },
-      "password": {
-        "description": "Type your password",
-        "data": {
-          "password": "Password"
-        }
-      }
-    },
-    "error": {
-      "no_device": "Geen apparaat gevonden in je Roborock account",
-      "auth": "Inloggen mislukt. Controleer je logingegevens"
-    },
-    "abort": {
-      "already_configured": "Account is already configured",
-      "already_in_progress": "Account is already being configured"
-    }
-  },
-  "options": {
-    "step": {
-      "user": {
-        "description": "Select a platform to configure",
-        "menu_options": {
-          "vacuum": "Vacuum",
-          "camera": "Camera",
-          "roborock": "Roborock"
-        }
-      },
-      "camera": {
-        "description": "Camera Options",
-        "data": {
-          "map_transformation:scale": "Map scale",
-          "map_transformation:rotate": "Map rotation",
-          "map_transformation:trim:left": "Map left trim",
-          "map_transformation:trim:right": "Map right trim",
-          "map_transformation:trim:top": "Map top trim",
-          "map_transformation:trim:bottom": "Map bottom trim",
-          "include_ignored_obstacles": "Toon genegeerde obstakels",
-          "include_nogo": "Toon no-go-zones"
-        }
-      },
-      "vacuum": {
-        "description": "Vacuum options",
-        "data": {
-          "include_shared": "Include shared devices"
-        }
-      },
-      "roborock": {
-        "description": "General settings",
-        "data": {
-          "cloud_integration": "Use cloud integration"
-        }
-      }
-    }
-  },
-  "entity": {
-    "button": {
-      "reset_sensor_consumable": {
-        "name": "Reset sensor consumable"
-      },
-      "reset_filter_consumable": {
-        "name": "Reset filter consumable"
-      },
-      "reset_side_brush_consumable": {
-        "name": "Reset side brush consumable"
-      },
-      "reset_main_brush_consumable": {
-        "name": "Reset main brush consumable"
-      }
-    },
-    "sensor": {
-      "current_error": {
-        "name": "Current error",
-        "state": {
-          "none": "None",
-          "lidar_blocked": "LiDAR turret or laser blocked. Check for obstruction and retry.",
-          "bumper_stuck": "Bumper stuck. Clean it and lightly tap to release it.",
-          "wheels_suspended": "Wheels suspended. Move robot and restart.",
-          "cliff_sensor_error": "Cliff sensor error. Clean cliff sensors, move robot away from drops and restart.",
-          "main_brush_jammed": "Main brush jammed. Clean main brush and bearings.",
-          "side_brush_jammed": "Side brush jammed. Remove and clean side brush.",
-          "wheels_jammed": "Wheels jammed. Move the robot and restart.",
-          "robot_trapped": "Robot trapped. Clear obstacles surrounding robot.",
-          "no_dustbin": "No dustbin. Install dustbin and filter.",
-          "low_battery": "Low battery. Recharge and retry.",
-          "charging_error": "Charging error. Clean charging contacts and retry.",
-          "battery_error": "Battery error.",
-          "wall_sensor_dirty": "Wall sensor dirty. Clean wall sensor.",
-          "robot_tilted": "Robot tilted. Move to level ground and restart.",
-          "side_brush_error": "Side brush error. Reset robot.",
-          "fan_error": "Fan error. Reset robot.",
-          "vertical_bumper_pressed": "Vertical bumper pressed. Move robot and retry.",
-          "dock_locator_error": "Dock locator error. Clean and retry.",
-          "return_to_dock_fail": "Could not return to dock. Clean dock location beacon and retry.",
-          "nogo_zone_detected": "VibraRise system jammed. Check for obstructions.",
-          "vibrarise_jammed": "Robot on carpet. Move robot to floor and retry.",
-          "robot_on_carpet": "Filter blocked or wet. Clean, dry, and retry.",
-          "filter_blocked": "No-go zone or Invisible Wall detected. Move robot from this area.",
-          "invisible_wall_detected": "Cannot cross carpet. Move robot across carpet and restart.",
-          "cannot_cross_carpet": "Internal error. Reset the robot.",
-          "internal_error": "Interne fout. Stel de robot opnieuw in."
-        }
-      },
-      "last_clean_start": {
-        "name": "Last clean start"
-      },
-      "last_clean_end": {
-        "name": "Last clean end"
-      },
-      "last_clean_duration": {
-        "name": "Last clean duration"
-      },
-      "last_clean_area": {
-        "name": "Last clean area"
-      },
-      "current_clean_duration": {
-        "name": "Current clean duration"
-      },
-      "current_clean_area": {
-        "name": "Current clean area"
-      },
-      "total_duration": {
-        "name": "Total duration"
-      },
-      "total_clean_area": {
-        "name": "Total clean area"
-      },
-      "total_clean_count": {
-        "name": "Total clean count"
-      },
-      "total_dust_collection_count": {
-        "name": "Total dust collection count"
-      },
-      "main_brush_left": {
-        "name": "Main brush left"
-      },
-      "side_brush_left": {
-        "name": "Side brush left"
-      },
-      "filter_left": {
-        "name": "Filter left"
-      },
-      "sensor_dirty_left": {
-        "name": "Sensor dirty left"
-      },
-      "dock_washing_mode": {
-        "name": "Dock washing mode"
-      },
-      "dock_dust_collection_mode": {
-        "name": "Dock dust collection mode"
-      },
-      "dock_mop_wash_mode_interval": {
-        "name": "Dock mop wash mode interval"
-      },
-      "current_map_selected": {
-        "name": "Current map selected"
-      },
-      "current_room": {
-        "name": "Current room"
-      },
-      "dock_status": {
-        "name": "Dock status"
-      },
-      "battery": {
-        "name": "Accu"
-      }
-    },
-    "binary_sensor": {
-      "mop_attached": {
-        "name": "Mop attached"
-      },
-      "water_box_attached": {
-        "name": "Water box attached"
-      },
-      "water_shortage": {
-        "name": "Water shortage"
-      }
-    },
-    "select": {
-      "mop_mode": {
-        "name": "Mop mode",
-        "state": {
-          "standard": "Standard",
-          "deep": "Deep",
-          "deep_plus": "Deep+",
-          "custom": "Custom"
-        }
-      },
-      "mop_intensity": {
-        "name": "Mop intensity",
-        "state": {
-          "off": "Off",
-          "mild": "Mild",
-          "moderate": "Moderate",
-          "intense": "Intense",
-          "custom": "Custom",
-          "custom_water_flow": "Custom"
-        }
-      }
-    },
-    "vacuum": {
-      "roborock": {
-        "state_attributes": {
-          "fan_speed": {
-            "state": {
-              "auto": "Auto",
-              "balanced": "Balanced",
-              "custom": "Custom",
-              "gentle": "Gentle",
-              "off": "Off",
-              "max": "Max",
-              "max_plus": "Max+",
-              "medium": "Medium",
-              "quiet": "Quiet",
-              "silent": "Silent",
-              "standard": "Standard",
-              "turbo": "Turbo"
+    "config": {
+        "abort": {
+            "already_configured_account": "Account is al geconfigureerd",
+            "wrong_account": "Verkeerd account: Meld je aan met het juiste account."
+        },
+        "error": {
+            "invalid_code": "De ingevoerde code is niet juist, controleer en probeer opnieuw",
+            "invalid_email": "Er is geen account verbonden met het gegeven e-mailadres, probeer nog eens",
+            "invalid_email_format": "Er is een probleem met de opmaak van je e-mailadres. Probeer het opnieuw.",
+            "invalid_email_or_region": "Ofwel is er geen account gekoppeld aan het ingevoerde e-mailadres, ofwel is er geen account in de geselecteerde regio.",
+            "invalid_url_format": "De URL moet beginnen met http:// of https:// en een geldige host bevatten.",
+            "too_frequent_code_requests": "Je hebt te veel codes aangevraagd. Probeer het later opnieuw.",
+            "unknown": "Onverwachte fout",
+            "unknown_roborock": "Er is een onbekende Roborock-fout opgetreden. Controleer de logboeken.",
+            "unknown_url": "Er was een probleem met het bepalen van de juiste URL voor je Roborock-account. Controleer de logboeken."
+        },
+        "step": {
+            "code": {
+                "data": {
+                    "code": "Verificatiecode"
+                },
+                "data_description": {
+                    "code": "De verificatiecode die naar je gemaild is."
+                },
+                "description": "Voer de verificatiecode in die naar je e-mailadres is gestuurd"
+            },
+            "custom_url": {
+                "data": {
+                    "roborock_server_url": "Roborock-server-URL"
+                },
+                "data_description": {
+                    "roborock_server_url": "De URL van de Roborock-server."
+                },
+                "description": "Voer de URL in van de Roborock-server waarmee je wilt verbinden."
+            },
+            "reauth_confirm": {
+                "description": "De Roborock-integratie moet opnieuw je account verifi\u00ebren",
+                "title": "Authenticatie is verlopen voor {name}"
+            },
+            "user": {
+                "data": {
+                    "region": "Roborock-serverregio",
+                    "username": "E-mail"
+                },
+                "data_description": {
+                    "region": "De serverregio waarin je Roborock-account is geregistreerd bij het instellen van de app. Automatisch wordt aanbevolen, tenzij je problemen hebt.",
+                    "username": "Het e-mailadres dat wordt gebruikt om in te loggen in de Roborock-app."
+                },
+                "description": "Voer je Roborock-e-mailadres in."
             }
-          },
-          "status": {
-            "state": {
-              "starting": "Starting",
-              "charger_disconnected": "Charger disconnected",
-              "idle": "Idle",
-              "remote_control_active": "Remote control active",
-              "cleaning": "Cleaning",
-              "returning_home": "Returning home",
-              "manual_mode": "Manual mode",
-              "charging": "Charging",
-              "charging_problem": "Charging problem",
-              "paused": "Paused",
-              "spot_cleaning": "Spot cleaning",
-              "error": "Error",
-              "shutting_down": "Shutting down",
-              "updating": "Updating",
-              "docking": "Docking",
-              "going_to_target": "Going to target",
-              "zoned_cleaning": "Zoned cleaning",
-              "segment_cleaning": "Segment cleaning",
-              "emptying_the_bin": "Emptying the bin",
-              "washing_the_mop": "Washing the mop",
-              "going_to_wash_the_mop": "Going to wash the mop",
-              "charging_complete": "Charging complete",
-              "device_offline": "Device offline"
-            }
-          }
         }
-      }
     },
-    "time": {
-      "dnd_start": {
-        "name": "DnD start"
-      },
-      "dnd_end": {
-        "name": "DnD end"
-      },
-      "valley_electricity_start": {
-        "name": "Off-Peak charging start"
-      },
-      "valley_electricity_end": {
-        "name": "Off-Peak charging end"
-      }
+    "entity": {
+        "binary_sensor": {
+            "clean_box_empty": {
+                "name": "Schoonwatertank"
+            },
+            "clean_fluid_empty": {
+                "name": "Reinigingsvloeistof"
+            },
+            "detergent_empty": {
+                "name": "Wasmiddel",
+                "state": {
+                    "off": "Beschikbaar",
+                    "on": "Leeg"
+                }
+            },
+            "dirty_box_full": {
+                "name": "Vuilwatertank"
+            },
+            "in_cleaning": {
+                "name": "Schoonmaken"
+            },
+            "mop_attached": {
+                "name": "Dweil bevestigd"
+            },
+            "mop_drying_status": {
+                "name": "Drogen dweil"
+            },
+            "softener_empty": {
+                "name": "Wasverzachter",
+                "state": {
+                    "off": "Beschikbaar",
+                    "on": "Leeg"
+                }
+            },
+            "water_box_attached": {
+                "name": "Waterbak geplaatst"
+            },
+            "water_shortage": {
+                "name": "Watertekort"
+            }
+        },
+        "button": {
+            "empty_dustbin": {
+                "name": "Stofbak legen"
+            },
+            "pause": {
+                "name": "Pauzeren"
+            },
+            "reset_air_filter_consumable": {
+                "name": "Reset verbruik luchtfilter"
+            },
+            "reset_dock_cleaning_brush_consumable": {
+                "name": "Reset verbruik reinigingsborstel"
+            },
+            "reset_dock_strainer_consumable": {
+                "name": "Reset verbruik zeef"
+            },
+            "reset_main_brush_consumable": {
+                "name": "Reset verbruik hoofdborstel"
+            },
+            "reset_sensor_consumable": {
+                "name": "Reset verbruik sensor"
+            },
+            "reset_side_brush_consumable": {
+                "name": "Reset verbruik zijborstel"
+            },
+            "resolve_dock_error": {
+                "name": "Dockfout oplossen"
+            },
+            "shutdown": {
+                "name": "Uitschakelen"
+            },
+            "start": {
+                "name": "Start"
+            }
+        },
+        "image": {
+            "map": {
+                "name": "Kaart"
+            }
+        },
+        "number": {
+            "volume": {
+                "name": "Volume"
+            }
+        },
+        "select": {
+            "cleaning_cycles": {
+                "name": "Schoonmaakcycli",
+                "state": {
+                    "one": "1x"
+                }
+            },
+            "cleaning_mode": {
+                "name": "Schoonmaakmodus",
+                "state": {
+                    "custom": "Aangepast",
+                    "mop": "Alleen dweilen",
+                    "smart_mode": "Smart",
+                    "vac_and_mop": "Stofzuigen en dweilen",
+                    "vacuum": "Alleen stofzuigen"
+                }
+            },
+            "cleaning_route": {
+                "name": "Schoonmaakroute",
+                "state": {
+                    "balanced": "Gebalanceerd",
+                    "deep": "Diep"
+                }
+            },
+            "detergent_type": {
+                "name": "Type wasmiddel",
+                "state": {
+                    "empty": "Leeg",
+                    "high": "Hoog",
+                    "low": "Laag",
+                    "medium": "Gemiddeld"
+                }
+            },
+            "drying_mode": {
+                "name": "Droogmodus",
+                "state": {
+                    "iron": "Strijkdroog",
+                    "none": "Niet drogen",
+                    "quick": "Snel",
+                    "store": "Kastdroog",
+                    "time_dry": "Drogen op tijd"
+                }
+            },
+            "dust_collection_mode": {
+                "name": "Leegmaakmodus",
+                "state": {
+                    "balanced": "Gebalanceerd",
+                    "light": "Licht",
+                    "max": "Max",
+                    "smart": "Slim"
+                }
+            },
+            "mode": {
+                "name": "Bedrijfsmodus",
+                "state": {
+                    "drain": "Pompen",
+                    "dry": "Drogen",
+                    "heavy": "Zwaar",
+                    "pre_wash": "Voorwas",
+                    "rinse_spin": "Spoelen en centrifugeren",
+                    "spin": "Centrifugeren",
+                    "treatment": "Behandeling",
+                    "wash": "Wassen",
+                    "wash_and_dry": "Wassen en drogen"
+                }
+            },
+            "mop_intensity": {
+                "name": "Intensiteit van dweilen",
+                "state": {
+                    "custom": "Aangepast",
+                    "custom_water_flow": "Aangepaste waterstroom",
+                    "extreme": "Extreem",
+                    "high": "Hoog",
+                    "intense": "Intensief",
+                    "low": "Laag",
+                    "max": "Max",
+                    "medium": "Gemiddeld",
+                    "mild": "Mild",
+                    "min": "Min",
+                    "moderate": "Matig",
+                    "off": "Uit",
+                    "slight": "Licht",
+                    "smart_mode": "SmartPlan",
+                    "standard": "Standaard",
+                    "vac_followed_by_mop": "Stofzuigen, dan dweilen"
+                }
+            },
+            "mop_mode": {
+                "name": "Dweilmodus",
+                "state": {
+                    "custom": "Aangepast",
+                    "deep": "Diep",
+                    "deep_plus": "Diep+",
+                    "fast": "Snel",
+                    "smart_mode": "SmartPlan",
+                    "standard": "Standaard"
+                }
+            },
+            "program": {
+                "name": "Wasprogramma",
+                "state": {
+                    "air_refresh": "Luchtverfrissing",
+                    "anti_allergen": "Antiallergeen",
+                    "anti_mites": "Anti-mijt",
+                    "baby_care": "Babyverzorging",
+                    "bath_towel": "Badhanddoeken",
+                    "bedding": "Beddengoed",
+                    "boiling_wash": "Kookwas",
+                    "bra": "Beha",
+                    "cotton_linen": "Katoen/linnen",
+                    "custom": "Aangepast",
+                    "deep_self_clean": "Diepe zelfreiniging",
+                    "descaling": "Ontkalken",
+                    "down": "Dons",
+                    "down_clean": "Dons reinigen",
+                    "exo_40_60": "ECO 40/60",
+                    "flax": "Linnen",
+                    "gentle": "Mild",
+                    "intensive": "Intensief",
+                    "jeans": "Spijkerbroeken",
+                    "mixing": "Gemengd",
+                    "new_clothes": "Nieuwe kleren",
+                    "night": "Nacht",
+                    "outdoor_jackets": "Outdoorjassen",
+                    "outdoors": "Outdoor",
+                    "panties": "Ondergoed",
+                    "pet_care": "Huisdierverzorging",
+                    "quick": "Snel",
+                    "quilt_drying": "Dekbed drogen",
+                    "rack_drying": "Rekdrogen",
+                    "rinse_and_spin": "Spoelen en centrifugeren",
+                    "sanitize": "Ontsmetten",
+                    "season": "Seizoen",
+                    "shirts": "Overhemden",
+                    "silk": "Zijde",
+                    "small_things": "Kleine items",
+                    "small_things_drying": "Kleine items drogen",
+                    "soaking": "Weken",
+                    "socks": "Sokken",
+                    "sport_shoes": "Sportschoenen",
+                    "sportswear": "Sportkleding",
+                    "stain_removal": "Vlekken verwijderen",
+                    "standard": "Standaard",
+                    "steam_care": "Stoomverzorging",
+                    "suit": "Kostuum",
+                    "summer_quilt": "Zomerdekbed",
+                    "synthetics": "Synthetisch",
+                    "t_shirts": "T-shirts",
+                    "timed_drying": "Drogen op tijd",
+                    "towels": "Handdoeken",
+                    "twenty_c": "20\u00b0C",
+                    "underwear": "Ondergoed",
+                    "warming": "Verwarmen",
+                    "wind_breaker": "Windjack",
+                    "wool": "Wol",
+                    "yoga": "Yogakleding"
+                }
+            },
+            "rinse_times": {
+                "name": "Aantal keer spoelen",
+                "state": {
+                    "high": "4",
+                    "low": "2",
+                    "max": "5",
+                    "mid": "3",
+                    "min": "1",
+                    "none": "Standaard"
+                }
+            },
+            "selected_map": {
+                "name": "Geselecteerde kaart"
+            },
+            "softener_type": {
+                "name": "Type wasverzachter",
+                "state": {
+                    "empty": "Leeg",
+                    "high": "Hoog",
+                    "low": "Laag",
+                    "medium": "Gemiddeld"
+                }
+            },
+            "spin_level": {
+                "name": "Centrifugesnelheid",
+                "state": {
+                    "high": "1000 RPM",
+                    "max": "1400 RPM",
+                    "mid": "800 RPM",
+                    "none": "Standaard",
+                    "very_high": "1200 RPM",
+                    "very_low": "600 RPM"
+                }
+            },
+            "temperature": {
+                "name": "Watertemperatuur",
+                "state": {
+                    "30": "30\u00b0C",
+                    "40": "40\u00b0C",
+                    "60": "60\u00b0C",
+                    "90": "90\u00b0C",
+                    "auto": "Automatisch",
+                    "cold": "Koud",
+                    "null": "Onbekend"
+                }
+            },
+            "water_flow": {
+                "name": "Waterstroom",
+                "state": {
+                    "high": "Hoog",
+                    "low": "Laag",
+                    "medium": "Gemiddeld"
+                }
+            }
+        },
+        "sensor": {
+            "a01_error": {
+                "name": "Fout",
+                "state": {
+                    "battery_temperature_protection": "Batterijtemperatuurbescherming",
+                    "battery_temperature_protection_e0": "Temperatuurbeveiliging",
+                    "battery_under_10": "Batterij minder dan 10%",
+                    "clean_head_entangled": "Schoonmaakkop verstrikt",
+                    "clean_head_too_hot": "Schoonmaakkop te heet.",
+                    "clean_tank_empty": "Schoonwatertank leeg",
+                    "cleaning_head_blocked": "Schoonmaakkop geblokkeerd",
+                    "dirty_charging_contacts": "Oplaadcontacten schoonmaken",
+                    "dirty_tank_full": "Vuilwatertank vol",
+                    "fan_protection_e4": "Ventilatorbescherming",
+                    "fan_protection_e5": "Ventilatorbescherming",
+                    "fan_protection_e9": "Ventilatorbescherming",
+                    "low_battery": "Batterij bijna leeg",
+                    "none": "Geen",
+                    "power_adapter_error": "Voedingsadapterfout",
+                    "temperature_protection": "Temperatuurbeveiliging",
+                    "water_level_sensor_stuck": "Waterpeilsensor zit vast."
+                }
+            },
+            "a01_status": {
+                "name": "Status",
+                "state": {
+                    "charging": "Opladen",
+                    "drying": "Drogen",
+                    "dusting_mode": "Afstofmodus",
+                    "fetch_failed": "Ophalen mislukt",
+                    "fetching": "Ophalen",
+                    "mop_washing": "Dweil wassen",
+                    "mop_washing_paused": "Dweil wassen gepauzeerd",
+                    "ready": "Klaar",
+                    "reserving": "Reserveren",
+                    "self_clean_cleaning": "Zelfreiniging schoonmaken",
+                    "self_clean_deep_cleaning": "Zelfreiniging grondige reiniging",
+                    "self_clean_dehydrating": "Zelfreiniging drogen",
+                    "self_clean_rinsing": "Zelfreiniging spoelen",
+                    "unknown": "Onbekend",
+                    "updating": "Aan het bijwerken",
+                    "ventilating": "Aan het ventileren",
+                    "washing": "Aan het wassen"
+                }
+            },
+            "brush_remaining": {
+                "name": "Resterende roller"
+            },
+            "clean_percent": {
+                "name": "Schoonmaakvoortgang"
+            },
+            "cleaning_area": {
+                "name": "Schoonmaakgebied"
+            },
+            "cleaning_brush_time_left": {
+                "name": "Resterende tijd onderhoudsborstel"
+            },
+            "cleaning_time": {
+                "name": "Schoonmaaktijd"
+            },
+            "countdown": {
+                "name": "Aftellen"
+            },
+            "current_room": {
+                "name": "Huidige kamer"
+            },
+            "dock_error": {
+                "name": "Dockfout",
+                "state": {
+                    "cleaning_tank_full_or_blocked": "Schoonwatertank vol of geblokkeerd",
+                    "dirty_tank_latch_open": "Vergrendeling vuilwatertank open",
+                    "duct_blockage": "Kanaalverstopping",
+                    "no_dustbin": "Geen stofbak",
+                    "ok": "Ok",
+                    "waste_water_tank_full": "Vuilwatertank vol",
+                    "water_empty": "Watertank leeg"
+                }
+            },
+            "filter_life": {
+                "name": "Gebruiksduur filter"
+            },
+            "filter_time_left": {
+                "name": "Resterende tijd filter"
+            },
+            "last_clean_end": {
+                "name": "Einde laatste schoonmaak"
+            },
+            "last_clean_start": {
+                "name": "Start laatste schoonmaak"
+            },
+            "main_brush_life": {
+                "name": "Gebruiksduur hoofdborstel"
+            },
+            "main_brush_time_left": {
+                "name": "Resterende tijd hoofdborstel"
+            },
+            "mop_drying_remaining_time": {
+                "name": "Resterende droogtijd dweil"
+            },
+            "mop_life_time_left": {
+                "name": "Resterende tijd dweil"
+            },
+            "q7_status": {
+                "name": "Status",
+                "state": {
+                    "charging": "Opladen",
+                    "docking": "Docking",
+                    "mop_airdrying": "Dweil drogen aan de lucht",
+                    "mop_cleaning": "Dweil uitwassen",
+                    "moping": "Dweilen",
+                    "paused": "Gepauzeerd",
+                    "sleeping": "Slaapstand",
+                    "sweep_moping": "Vegen en dweilen",
+                    "sweep_moping_2": "Vegen en dweilen",
+                    "unknown": "Onbekend",
+                    "updating": "Aan het bijwerken",
+                    "waiting_for_orders": "Wachten op opdrachten",
+                    "working_sleep": "Slapen tijdens werken"
+                }
+            },
+            "sensor_life": {
+                "name": "Gebruikstijd sensor"
+            },
+            "sensor_time_left": {
+                "name": "Resterende tijd sensor"
+            },
+            "side_brush_life": {
+                "name": "Gebruiksduur zijborstel"
+            },
+            "side_brush_time_left": {
+                "name": "Resterende tijd zijborstel"
+            },
+            "status": {
+                "name": "Status",
+                "state": {
+                    "air_drying_stopping": "Luchtdrogen stopt",
+                    "attaching_the_mop": "De dweil bevestigen",
+                    "charger_disconnected": "Oplader losgekoppeld",
+                    "charging": "Opladen",
+                    "charging_complete": "Opgeladen",
+                    "charging_problem": "Oplaadprobleem",
+                    "cleaning": "Schoonmaken",
+                    "detaching_the_mop": "De dweil loskoppelen",
+                    "device_offline": "Apparaat offline",
+                    "docking": "Docking",
+                    "egg_attack": "Cupido-modus",
+                    "emptying_the_bin": "Stofbak legen",
+                    "error": "Fout",
+                    "going_to_target": "Gaat naar het doel",
+                    "going_to_wash_the_mop": "Gaat de dweil wassen",
+                    "idle": "Inactief",
+                    "locked": "Vergrendeld",
+                    "manual_mode": "Handmatige modus",
+                    "mapping": "In kaart brengen",
+                    "mopping": "Dweilen",
+                    "paused": "Gepauzeerd",
+                    "relocating": "Herpositioneren",
+                    "remote_control_active": "Afstandsbediening actief",
+                    "returning_home": "Terugkeren naar huis",
+                    "saving_map": "Kaart opslaan",
+                    "segment_cleaning": "Segmentreiniging",
+                    "shutting_down": "Aan het afsluiten",
+                    "sleeping": "Slaapstand",
+                    "spot_cleaning": "Spotreiniging",
+                    "starting": "Aan het starten",
+                    "sweep_and_mop": "Vegen en dweilen",
+                    "sweeping": "Vegen",
+                    "transitioning": "Overgang",
+                    "unknown": "Onbekend",
+                    "updating": "Aan het bijwerken",
+                    "waiting_to_charge": "Wachten om op te laden",
+                    "washing_the_mop": "De dweil wassen",
+                    "zoned_cleaning": "Zonereiniging"
+                }
+            },
+            "strainer_time_left": {
+                "name": "Resterende tijd zeef"
+            },
+            "times_after_clean": {
+                "name": "Aantal keer sinds reiniging"
+            },
+            "total_cleaning_area": {
+                "name": "Totaal schoonmaakgebied"
+            },
+            "total_cleaning_count": {
+                "name": "Totaal aantal schoonmaakbeurten"
+            },
+            "total_cleaning_time": {
+                "name": "Totale schoonmaaktijd"
+            },
+            "vacuum_error": {
+                "name": "Stofzuigerfout",
+                "state": {
+                    "audio_error": "Geluidsfout",
+                    "battery_error": "Batterijfout",
+                    "bumper_stuck": "Bumper vastgelopen",
+                    "cannot_cross_carpet": "Kan niet over tapijt rijden",
+                    "charging_error": "Fout bij opladen",
+                    "check_clean_carouse": "Controleer de reinigingscarrousel",
+                    "clean_carousel_exception": "Fout reinigingscarrousel",
+                    "clean_carousel_water_full": "Water reinigingscarrousel vol",
+                    "clear_brush_exception": "Controleer of het waterfilter correct is ge\u00efnstalleerd",
+                    "clear_brush_exception_2": "Fout met positioneringsknop",
+                    "clear_water_box_exception": "Schoonwatertank leeg",
+                    "clear_water_box_hoare": "Controleer de schoonwatertank",
+                    "cliff_sensor_error": "Klifsensorfout",
+                    "collect_dust_error_3": "Maak het zelfleegstation schoon",
+                    "collect_dust_error_4": "Spanningsfout zelfleegstation",
+                    "compass_error": "Sterk magnetisch veld gedetecteerd",
+                    "dirty_water_box_hoare": "Controleer de vuilwatertank",
+                    "dock": "Dock niet aangesloten op stroom",
+                    "dock_locator_error": "Fout bij dock vinden",
+                    "drain_water_exception": "Fout bij waterafvoer",
+                    "fan_error": "Ventilatorfout",
+                    "filter_blocked": "Filter verstopt",
+                    "filter_screen_exception": "Reinig het waterfilter van het dock",
+                    "internal_error": "Interne fout",
+                    "invisible_wall_detected": "Onzichtbare muur gedetecteerd",
+                    "lidar_blocked": "Lidar geblokkeerd",
+                    "light_touch": "Muursensorfout",
+                    "low_battery": "Batterij bijna leeg",
+                    "main_brush_jammed": "Hoofdborstel vastgelopen",
+                    "mopping_roller_1": "Wasrol kan vastzitten",
+                    "mopping_roller_error_2": "Wasrol niet goed neergelaten",
+                    "no_dustbin": "Geen stofbak",
+                    "nogo_zone_detected": "No-gozone gedetecteerd",
+                    "none": "Geen",
+                    "optical_flow_sensor_dirt": "Optische stroomsensor vuil",
+                    "return_to_dock_fail": "Fout bij terugkeren naar dock",
+                    "robot_on_carpet": "Robot op tapijt",
+                    "robot_tilted": "Robot gekanteld",
+                    "robot_trapped": "Robot vastgelopen",
+                    "side_brush_error": "Zijborstelfout",
+                    "side_brush_jammed": "Zijborstel vastgelopen",
+                    "sink_strainer_hoare": "Plaats het waterfilter opnieuw",
+                    "strainer_error": "Filter nat of verstopt",
+                    "temperature_protection": "Temperatuurbeveiliging apparaat",
+                    "up_water_exception": "Fout bij watertoevoer",
+                    "vertical_bumper_pressed": "Verticale bumper ingedrukt",
+                    "vibrarise_jammed": "VibraRise vastgelopen",
+                    "visual_sensor": "Camerafout",
+                    "wall_sensor_dirty": "Muursensor vuil",
+                    "water_carriage_drop": "Watermodule losgeraakt",
+                    "wheels_jammed": "Wielen vastgelopen",
+                    "wheels_suspended": "Wielen hangen vrij"
+                }
+            },
+            "washing_left": {
+                "name": "Resterend wassen"
+            },
+            "zeo_error": {
+                "name": "Fout",
+                "state": {
+                    "communication_error": "Communicatiefout",
+                    "door_lock_error": "Deurvergrendelingsfout",
+                    "drain_error": "Afvoerfout",
+                    "drying_error": "Fout bij het drogen: controleer de sensor voor de luchtinlaattemperatuur",
+                    "drying_error_e_12": "Droogfout: controleer de temperatuursensor van de luchtuitlaat",
+                    "drying_error_e_13": "Droogfout E13",
+                    "drying_error_e_14": "Fout bij het drogen: controleer de temperatuursensor van de inlaatcondensor",
+                    "drying_error_e_15": "Fout bij het drogen: controleer het verwarmingselement of de draaischijf",
+                    "drying_error_e_16": "Fout bij het drogen: controleer de droogventilator",
+                    "drying_error_restart": "Fout bij het drogen: herstart de wasmachine",
+                    "drying_error_water_flow": "Fout bij het drogen: controleer de waterstroom",
+                    "heating_error": "Verwarmingsfout",
+                    "inverter_error": "Omvormerfout",
+                    "none": "Geen",
+                    "refill_error": "Bijvulfout",
+                    "spin_error": "Herschik kleding",
+                    "temperature_error": "Temperatuurfout",
+                    "water_level_error": "Waterpeilfout"
+                }
+            },
+            "zeo_state": {
+                "name": "Status",
+                "state": {
+                    "aftercare": "Nazorg",
+                    "cloth_ready": "Kleding klaar",
+                    "cooling": "Koelen",
+                    "descaling": "Ontkalken",
+                    "done": "Klaar",
+                    "drying": "Drogen",
+                    "in_care": "In verzorging",
+                    "null": "Onbekend",
+                    "pre_heat_complete": "Voorverwarmen voltooid",
+                    "pre_heating": "Voorverwarmen",
+                    "rinsing": "Aan het spoelen",
+                    "soaking": "Aan het weken",
+                    "spinning": "Centrifugeren",
+                    "standby": "Stand-by",
+                    "steam_caring": "Stoomverzorging bezig",
+                    "under_delay_start": "Uitgestelde start",
+                    "updating": "Aan het bijwerken",
+                    "waiting_for_aftercare": "Wachten op nazorg",
+                    "waiting_for_drying": "Wachten op drogen",
+                    "washing": "Aan het wassen",
+                    "weighing": "Aan het wegen"
+                }
+            }
+        },
+        "switch": {
+            "button_light": {
+                "name": "Indicatielamp"
+            },
+            "child_lock": {
+                "name": "Kinderslot"
+            },
+            "dnd_switch": {
+                "name": "Niet storen"
+            },
+            "dust_collection": {
+                "name": "Stofopvang"
+            },
+            "dust_emptying": {
+                "name": "Stof legen"
+            },
+            "mop_drying": {
+                "name": "Drogen dweil"
+            },
+            "mop_washing": {
+                "name": "Wassen dweil"
+            },
+            "off_peak_switch": {
+                "name": "Opladen tijdens daluren"
+            },
+            "sound_setting": {
+                "name": "Geluidsinstelling"
+            },
+            "status_indicator": {
+                "name": "Statuslampje"
+            }
+        },
+        "time": {
+            "dnd_end_time": {
+                "name": "Einde niet storen"
+            },
+            "dnd_start_time": {
+                "name": "Begin niet storen"
+            },
+            "off_peak_end": {
+                "name": "Einde daluren"
+            },
+            "off_peak_start": {
+                "name": "Start daluren"
+            }
+        },
+        "vacuum": {
+            "roborock": {
+                "state_attributes": {
+                    "fan_speed": {
+                        "state": {
+                            "auto": "Automatisch",
+                            "balanced": "Gebalanceerd",
+                            "custom": "Aangepast",
+                            "gentle": "Zacht",
+                            "max": "Max",
+                            "max_plus": "Max plus",
+                            "medium": "Gemiddeld",
+                            "off": "Uit",
+                            "off_raise_main_brush": "Uit (borstel omhoog)",
+                            "quiet": "Rustig",
+                            "silent": "Stil",
+                            "smart_mode": "SmartPlan",
+                            "standard": "Standaard",
+                            "turbo": "Turbo"
+                        }
+                    }
+                }
+            }
+        }
     },
-    "switch": {
-      "child_lock": {
-        "name": "Child lock"
-      },
-      "flow_led_status": {
-        "name": "Status Indicator Light"
-      },
-      "dnd_switch": {
-        "name": "DnD switch"
-      },
-      "valley_electricity_switch": {
-        "name": "Valley electricity switch"
-      }
+    "exceptions": {
+        "button_press_failed": {
+            "message": "Knop indrukken mislukt"
+        },
+        "command_failed": {
+            "message": "Fout bij aanroepen {command}"
+        },
+        "home_data_fail": {
+            "message": "Geen Roborock huisgegevens ontvangen"
+        },
+        "invalid_command": {
+            "message": "Ongeldige opdracht {command}"
+        },
+        "invalid_credentials": {
+            "message": "Ongeldige aanmeldingsgegevens."
+        },
+        "invalid_fan_speed": {
+            "message": "Ongeldige ventilatorsnelheid: {fan_speed}"
+        },
+        "invalid_q10_coordinate": {
+            "message": "Co\u00f6rdinaten ({x}, {y}) zijn niet geldig voor deze stofzuiger"
+        },
+        "invalid_q10_zone": {
+            "message": "De zoneco\u00f6rdinaten zijn niet geldig voor deze stofzuiger"
+        },
+        "invalid_user_agreement": {
+            "message": "Gebruikersovereenkomst moet opnieuw geaccepteerd worden. Open je Roborock-app en accepteer de overeenkomst."
+        },
+        "map_failure": {
+            "message": "Er is iets misgegaan bij het aanmaken van de kaart"
+        },
+        "map_not_found": {
+            "message": "Kaart niet gevonden"
+        },
+        "mqtt_unauthorized": {
+            "message": "De Roborock MQTT-servers hebben de verbinding geweigerd vanwege een snelheidsbeperking of ongeldige inloggegevens. Je kunt proberen opnieuw te authenticeren, of wachten en de integratie opnieuw laden."
+        },
+        "no_coordinators": {
+            "message": "Geen apparaten succesvol ingesteld"
+        },
+        "no_dock_error_to_resolve": {
+            "message": "Er is geen dockfout om op te lossen"
+        },
+        "no_user_agreement": {
+            "message": "Je hebt geen geldige gebruikersovereenkomst. Open je Roborock-app en accepteer de overeenkomst."
+        },
+        "position_not_found": {
+            "message": "Robotpositie niet gevonden"
+        },
+        "request_fail": {
+            "message": "Kan de data niet opvragen"
+        },
+        "segment_id_parse_error": {
+            "message": "Ongeldig formaat segment-ID: {segment_id}"
+        },
+        "select_option_failed": {
+            "message": "Geselecteerde optie niet ingesteld"
+        },
+        "update_data_fail": {
+            "message": "Gegevens bijwerken mislukt"
+        },
+        "update_options_failed": {
+            "message": "Bijwerken van Roborock-opties is mislukt"
+        }
+    },
+    "issues": {
+        "cloud_api_used": {
+            "description": "De Roborock-integratie kan niet rechtstreeks verbinding maken met {device_name} en valt terug op de cloud-API. Dit wordt niet aanbevolen omdat het kan leiden tot snelheidsbeperking. Zorg ervoor dat je stofzuiger toegankelijk is via het lokale netwerk voor jouw Home Assistant-instantie.",
+            "title": "Cloud-API gebruikt"
+        },
+        "deprecated_mop_drying": {
+            "description": "De binaire sensor `{entity_id}` ({entity_name}) is verouderd en vervangen door de schakelaar **Drogen dweil**, die dezelfde status weergeeft en het drogen ook kan starten en stoppen.\n\nWerk je dashboards, templates, automatiseringen of scripts bij om de nieuwe schakelaarentiteit te gebruiken en schakel daarna `{entity_id}` uit om hem te laten verwijderen.",
+            "title": "De binaire sensor voor het drogen van de Roborock-dweil is verouderd"
+        },
+        "deprecated_mop_drying_scripts": {
+            "description": "De binaire sensor `{entity_id}` ({entity_name}) is verouderd en vervangen door de schakelaar **Drogen dweil**, die dezelfde status weergeeft en het drogen ook kan starten en stoppen.\n\nHij wordt nog gebruikt in de volgende automatiseringen of scripts:\n{items}\n\nWerk ze bij om de nieuwe schakelaarentiteit te gebruiken en schakel daarna `{entity_id}` uit om hem te laten verwijderen.",
+            "title": "De binaire sensor voor het drogen van de Roborock-dweil is verouderd"
+        }
+    },
+    "options": {
+        "step": {
+            "drawables": {
+                "data": {
+                    "charger": "Oplader",
+                    "cleaned_area": "Schoongemaakt oppervlak",
+                    "goto_path": "Go-to pad",
+                    "ignored_obstacles": "Genegeerde obstakels",
+                    "ignored_obstacles_with_photo": "Genegeerde obstakels met foto",
+                    "mop_path": "Dweilpad",
+                    "no_carpet_zones": "Geen-tapijtzones",
+                    "no_go_zones": "No-gozones",
+                    "no_mopping_zones": "Niet-dweilzones",
+                    "obstacles": "Obstakels",
+                    "obstacles_with_photo": "Obstakels met foto",
+                    "path": "Pad",
+                    "predicted_path": "Voorspeld pad",
+                    "room_names": "Kamernamen",
+                    "show_background": "Achtergrond weergeven",
+                    "show_rooms": "Toon kamers",
+                    "show_walls": "Toon muren",
+                    "vacuum_position": "Stofzuigerpositie",
+                    "virtual_walls": "Virtuele muren",
+                    "zones": "Zones"
+                },
+                "data_description": {
+                    "charger": "Toon de oplader op de kaart.",
+                    "cleaned_area": "Toon het schoongemaakte oppervlak op de kaart.",
+                    "goto_path": "Toon het te volgen pad op de kaart.",
+                    "ignored_obstacles": "Toon genegeerde obstakels op de kaart.",
+                    "ignored_obstacles_with_photo": "Toon genegeerde obstakels met foto's op de kaart.",
+                    "mop_path": "Toon het dweilpad op de kaart.",
+                    "no_carpet_zones": "Toon de geen-tapijtzones op de kaart.",
+                    "no_go_zones": "Toon de no-gozones op de kaart.",
+                    "no_mopping_zones": "Toon de niet-dweilzones op de kaart.",
+                    "obstacles": "Toon obstakels op de kaart.",
+                    "obstacles_with_photo": "Toon obstakels met foto's op de kaart.",
+                    "path": "Toon het pad op de kaart.",
+                    "predicted_path": "Toon het voorspelde pad op de kaart.",
+                    "room_names": "Toon kamernamen op de kaart.",
+                    "show_background": "Voeg een achtergrond toe aan de kaart.",
+                    "show_rooms": "Toon de kamers op de kaart.",
+                    "show_walls": "Toon de muren op de kaart.",
+                    "vacuum_position": "Toon de locatie van de stofzuiger op de kaart.",
+                    "virtual_walls": "Toon virtuele muren op de kaart.",
+                    "zones": "Toon zones op de kaart."
+                },
+                "description": "Specificeer wat er op de kaart getoond moet worden."
+            }
+        }
+    },
+    "selector": {
+        "region": {
+            "options": {
+                "auto": "Automatisch",
+                "cn": "CN",
+                "custom": "Handmatig",
+                "eu": "EU",
+                "ru": "RU",
+                "us": "VS"
+            }
+        }
+    },
+    "services": {
+        "get_maps": {
+            "description": "Haalt de kaart- en kamerinformatie van je apparaat op.",
+            "name": "Kaarten ophalen"
+        },
+        "get_vacuum_current_position": {
+            "description": "Haalt de huidige positie van de stofzuiger op.",
+            "name": "Huidige positie ophalen"
+        },
+        "set_vacuum_goto_position": {
+            "description": "Stuurt de stofzuiger naar een specifieke positie.",
+            "fields": {
+                "x": {
+                    "description": "Co\u00f6rdinaten zijn relatief ten opzichte van het dock. x=25500,y=25500 is de positie van het dock.",
+                    "name": "X-co\u00f6rdinaat"
+                },
+                "y": {
+                    "description": "Co\u00f6rdinaten zijn relatief ten opzichte van het dock. x=25500,y=25500 is de positie van het dock.",
+                    "name": "Y-co\u00f6rdinaat"
+                }
+            },
+            "name": "Naar positie gaan"
+        },
+        "set_vacuum_zoned_cleaning": {
+            "description": "Start het schoonmaken van de opgegeven zone.",
+            "fields": {
+                "repeats": {
+                    "description": "Hoe vaak het schoonmaken van de zone wordt herhaald. '0' betekent \u00e9\u00e9n keer schoonmaken.",
+                    "name": "Herhalingen"
+                },
+                "x1": {
+                    "description": "De eerste x-co\u00f6rdinaat van de zone.",
+                    "name": "X1-co\u00f6rdinaat"
+                },
+                "x2": {
+                    "description": "De tweede x-co\u00f6rdinaat van de zone.",
+                    "name": "X2-co\u00f6rdinaat"
+                },
+                "y1": {
+                    "description": "De eerste y-co\u00f6rdinaat van de zone.",
+                    "name": "Y1-co\u00f6rdinaat"
+                },
+                "y2": {
+                    "description": "De tweede y-co\u00f6rdinaat van de zone.",
+                    "name": "Y2-co\u00f6rdinaat"
+                }
+            },
+            "name": "Zone schoonmaken"
+        }
     }
-  }
 }

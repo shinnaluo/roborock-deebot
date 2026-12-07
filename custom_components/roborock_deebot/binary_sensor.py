@@ -1,221 +1,301 @@
-"""Support for Roborock binary sensors."""
-from __future__ import annotations
+"""Support for Roborock sensors."""
 
-import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import override
+
+from roborock.data import CleanFluidStatus, RoborockStateCode
+from roborock.data.v1.v1_containers import StatusField, StatusV2
+from roborock.devices.traits.v1 import PropertiesApi
+from roborock.roborock_message import RoborockZeoProtocol
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory
+from homeassistant.const import ATTR_BATTERY_CHARGING, EntityCategory, Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.util import slugify
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.typing import StateType
 
-from . import EntryData
-from .capabilities import has_mop, has_separate_mop
 from .const import DOMAIN
-from .coordinator import RoborockDataUpdateCoordinator
-from .device import RoborockCoordinatedEntity
-from .roborock_typing import RoborockHassDeviceInfo
+from .coordinator import (
+    RoborockConfigEntry,
+    RoborockCoordinatorType,
+    RoborockDataUpdateCoordinator,
+    RoborockDataUpdateCoordinatorA01,
+    RoborockWashingMachineUpdateCoordinator,
+)
+from .entity import RoborockCoordinatedEntityA01, RoborockCoordinatedEntityV1
+from .models import DeviceState
 from .task_state import task_is_active
+from .util import deprecate_entity
 
-_LOGGER = logging.getLogger(__name__)
+PARALLEL_UPDATES = 0
 
-ATTR_MOP_ATTACHED = "is_water_box_carriage_attached"
-ATTR_WATER_BOX_ATTACHED = "is_water_box_attached"
-ATTR_WATER_SHORTAGE = "is_water_shortage"
-ATTR_MOP_DRYING = "dry_status"
 
-@dataclass
+@dataclass(frozen=True, kw_only=True)
 class RoborockBinarySensorDescription(BinarySensorEntityDescription):
-    """A class that describes binary sensor entities."""
+    """A class that describes Roborock binary sensors."""
 
-    value: Callable = None
-    parent_key: str = None
+    value_fn: Callable[[DeviceState], bool | int | None]
+    """A function that extracts the sensor value from DeviceState."""
+
+    is_dock_entity: bool = False
+    """Whether this sensor is for the dock."""
+
+    support_fn: Callable[[PropertiesApi], bool] = lambda _: True
+    """Function to determine if binary sensor is supported by the device."""
 
 
-VACUUM_SENSORS = {
-    ATTR_WATER_BOX_ATTACHED: RoborockBinarySensorDescription(
-        key="water_box_status",
-        name="Water box attached",
-        translation_key="water_box_attached",
-        icon="mdi:water",
-        parent_key="status",
-        entity_registry_enabled_default=True,
+@dataclass(frozen=True, kw_only=True)
+class RoborockBinarySensorDescriptionA01(BinarySensorEntityDescription):
+    """A class that describes Roborock A01 binary sensors."""
+
+    data_protocol: RoborockZeoProtocol
+    value_fn: Callable[[StateType], bool]
+
+
+BINARY_SENSOR_DESCRIPTIONS = [
+    RoborockBinarySensorDescription(
+        key="water_box_carriage_status",
+        translation_key="mop_attached",
         device_class=BinarySensorDeviceClass.CONNECTIVITY,
         entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.status.water_box_carriage_status,
+        support_fn=lambda api: api.device_features.is_support_water_mode,
     ),
-    ATTR_WATER_SHORTAGE: RoborockBinarySensorDescription(
-        key="water_shortage_status",
-        name="Water shortage",
+    RoborockBinarySensorDescription(
+        key="water_box_status",
+        translation_key="water_box_attached",
+        device_class=BinarySensorDeviceClass.CONNECTIVITY,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.status.water_box_status,
+        support_fn=lambda api: api.device_features.is_support_water_mode,
+    ),
+    RoborockBinarySensorDescription(
+        key="water_shortage",
         translation_key="water_shortage",
-        icon="mdi:water",
-        parent_key="status",
-        entity_registry_enabled_default=True,
         device_class=BinarySensorDeviceClass.PROBLEM,
         entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.status.water_shortage_status,
+        support_fn=lambda api: api.device_features.is_support_water_mode,
     ),
-    ATTR_MOP_DRYING: RoborockBinarySensorDescription(
-        key="dry_status",
-        icon="mdi:heat-wave",
-        parent_key="status",
-        name="Mop drying",
-        translation_key="mop_drying_status",
+    RoborockBinarySensorDescription(
+        key="dirty_box_full",
+        translation_key="dirty_box_full",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.status.dirty_water_box_status,
+        is_dock_entity=True,
+        support_fn=lambda api: api.device_features.is_field_supported(
+            StatusV2, StatusField.DIRTY_WATER_BOX_STATUS
+        ),
+    ),
+    RoborockBinarySensorDescription(
+        key="clean_box_empty",
+        translation_key="clean_box_empty",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.status.clear_water_box_status,
+        is_dock_entity=True,
+        support_fn=lambda api: api.device_features.is_field_supported(
+            StatusV2, StatusField.CLEAR_WATER_BOX_STATUS
+        ),
+    ),
+    RoborockBinarySensorDescription(
+        key="clean_fluid_empty",
+        translation_key="clean_fluid_empty",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: (
+            data.status.clean_fluid_status == CleanFluidStatus.empty_not_installed
+            if data.status.clean_fluid_status is not None
+            else None
+        ),
+        is_dock_entity=True,
+        support_fn=lambda api: api.device_features.is_field_supported(
+            StatusV2, StatusField.CLEAN_FLUID_STATUS
+        ),
+    ),
+    RoborockBinarySensorDescription(
+        key="in_cleaning",
+        translation_key="in_cleaning",
         device_class=BinarySensorDeviceClass.RUNNING,
         entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.status.in_cleaning,
     ),
-}
-
-VACUUM_SENSORS_SEPARATE_MOP = {
-    **VACUUM_SENSORS,
-    ATTR_MOP_ATTACHED: RoborockBinarySensorDescription(
-        key="water_box_carriage_status",
-        name="Mop attached",
-        translation_key="mop_attached",
-        icon="mdi:square-rounded",
-        parent_key="status",
-        entity_registry_enabled_default=True,
-        device_class=BinarySensorDeviceClass.CONNECTIVITY,
+    RoborockBinarySensorDescription(
+        # in_cleaning alone misses a paused task and the trip back to the dock,
+        # and a robot that finished an hour ago still reports "charging". This
+        # sensor answers "is the task still unfinished?" for automations.
+        key="task_active",
+        translation_key="task_active",
+        device_class=BinarySensorDeviceClass.RUNNING,
+        value_fn=lambda data: task_is_active(
+            in_cleaning=data.status.in_cleaning,
+            in_returning=data.status.in_returning,
+            state=data.status.state,
+        ),
+    ),
+    RoborockBinarySensorDescription(
+        key=ATTR_BATTERY_CHARGING,
+        device_class=BinarySensorDeviceClass.BATTERY_CHARGING,
         entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: (
+            data.status.state
+            in (RoborockStateCode.charging, RoborockStateCode.charging_complete)
+        ),
     ),
-}
+]
+
+
+MOP_DRYING_BINARY_SENSOR_DESCRIPTION = RoborockBinarySensorDescription(
+    key="dry_status",
+    translation_key="mop_drying_status",
+    device_class=BinarySensorDeviceClass.RUNNING,
+    entity_category=EntityCategory.DIAGNOSTIC,
+    value_fn=lambda data: data.status.dry_status,
+    is_dock_entity=True,
+)
+
+
+ZEO_BINARY_SENSOR_DESCRIPTIONS: list[RoborockBinarySensorDescriptionA01] = [
+    RoborockBinarySensorDescriptionA01(
+        key="detergent_empty",
+        data_protocol=RoborockZeoProtocol.DETERGENT_EMPTY,
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        translation_key="detergent_empty",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=bool,
+    ),
+    RoborockBinarySensorDescriptionA01(
+        key="softener_empty",
+        data_protocol=RoborockZeoProtocol.SOFTENER_EMPTY,
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        translation_key="softener_empty",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=bool,
+    ),
+]
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    config_entry: RoborockConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Only vacuums with mop should have binary sensor registered."""
-    domain_data: EntryData = hass.data[DOMAIN][
-        config_entry.entry_id
-    ]
+    """Set up the Roborock vacuum binary sensors."""
+    coordinators = config_entry.runtime_data
+    entity_registry = er.async_get(hass)
 
-    entities: list[RoborockBinarySensor] = []
-    for _device_id, device_entry_data in domain_data.get("devices").items():
-        coordinator = device_entry_data["coordinator"]
-        device_info = coordinator.data
-        model = device_info.model
-        unique_id = slugify(device_info.device.duid)
-        if not coordinator.data or device_info.props is None:
-            _LOGGER.warning("Failed setting up binary sensors no Roborock data")
-            continue
-
-        # Every robot gets the task_active sensor: it is the only entity that
-        # tells a paused/recharging robot apart from a finished one.
-        entities.append(
-            RoborockTaskActiveBinarySensor(
-                f"task_active_{unique_id}", device_info, coordinator
+    @callback
+    def async_add_coordinator_entities(
+        coordinator: RoborockCoordinatorType,
+    ) -> None:
+        """Add entities for a specific coordinator."""
+        entities: list[BinarySensorEntity] = []
+        if isinstance(coordinator, RoborockDataUpdateCoordinator):
+            entities.extend(
+                RoborockBinarySensorEntity(coordinator, description)
+                for description in BINARY_SENSOR_DESCRIPTIONS
+                if description.support_fn(coordinator.properties_api)
             )
-        )
-
-        # Mop hardware is detected from what the robot reports, so models that
-        # are newer than the pinned python-roborock keep their sensors.
-        status = device_info.props.status if device_info.props else None
-        if not has_mop(status):
-            _LOGGER.debug(
-                "No mop hardware reported by %s, skipping mop binary sensors",
-                model,
+            mop_drying_unique_id = (
+                f"{MOP_DRYING_BINARY_SENSOR_DESCRIPTION.key}_{coordinator.duid_slug}"
             )
-            continue
-
-        sensors = VACUUM_SENSORS_SEPARATE_MOP if has_separate_mop(status) else VACUUM_SENSORS
-        device_prop = device_info.props
-        if device_prop:
-            for sensor, description in sensors.items():
-                parent_key_data = getattr(device_prop, description.parent_key)
-                if parent_key_data is None:
-                    _LOGGER.debug(
-                        "It seems the %s does not support the %s as the initial value is None",
-                        device_info.model,
-                        sensor,
-                    )
-                    continue
+            mop_drying_issue_id = f"deprecated_mop_drying_{coordinator.duid_slug}"
+            if not coordinator.properties_api.device_features.dock_features.is_dryable:
+                # The sensor was created for every device reporting the drying
+                # status data point, so a dock that cannot dry always read off.
+                if entity_id := entity_registry.async_get_entity_id(
+                    Platform.BINARY_SENSOR, DOMAIN, mop_drying_unique_id
+                ):
+                    entity_registry.async_remove(entity_id)
+                ir.async_delete_issue(hass, DOMAIN, mop_drying_issue_id)
+            elif deprecate_entity(
+                hass,
+                entity_registry,
+                platform_domain=Platform.BINARY_SENSOR,
+                entity_unique_id=mop_drying_unique_id,
+                issue_id=mop_drying_issue_id,
+                translation_key="deprecated_mop_drying",
+            ):
                 entities.append(
-                    RoborockBinarySensor(
-                        f"{sensor}_{unique_id}",
-                        device_info,
-                        coordinator,
-                        description,
+                    RoborockBinarySensorEntity(
+                        coordinator, MOP_DRYING_BINARY_SENSOR_DESCRIPTION
                     )
                 )
+        elif isinstance(coordinator, RoborockWashingMachineUpdateCoordinator):
+            entities.extend(
+                RoborockBinarySensorEntityA01(coordinator, description)
+                for description in ZEO_BINARY_SENSOR_DESCRIPTIONS
+                if description.data_protocol in coordinator.request_protocols
+            )
+        async_add_entities(entities)
 
-    async_add_entities(entities)
+    for coordinator in coordinators.values():
+        async_add_coordinator_entities(coordinator)
+
+    config_entry.async_on_unload(
+        async_dispatcher_connect(
+            hass,
+            f"roborock_coordinator_added_{config_entry.entry_id}",
+            async_add_coordinator_entities,
+        )
+    )
 
 
-class RoborockBinarySensor(RoborockCoordinatedEntity, BinarySensorEntity):
+class RoborockBinarySensorEntity(RoborockCoordinatedEntityV1, BinarySensorEntity):
     """Representation of a Roborock binary sensor."""
 
     entity_description: RoborockBinarySensorDescription
 
     def __init__(
         self,
-        unique_id: str,
-        device_info: RoborockHassDeviceInfo,
         coordinator: RoborockDataUpdateCoordinator,
         description: RoborockBinarySensorDescription,
     ) -> None:
         """Initialize the entity."""
-        BinarySensorEntity.__init__(self)
-        RoborockCoordinatedEntity.__init__(self, device_info, coordinator, unique_id)
-        self.entity_description = description
-        self._attr_entity_registry_enabled_default = (
-            description.entity_registry_enabled_default
+        super().__init__(
+            f"{description.key}_{coordinator.duid_slug}",
+            coordinator,
+            is_dock_entity=description.is_dock_entity,
         )
-        self._attr_is_on = self._determine_native_value()
+        self.entity_description = description
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        native_value = self._determine_native_value()
-        if native_value is not None:
-            self._attr_is_on = native_value
-            super()._handle_coordinator_update()
-
-    def _determine_native_value(self):
-        """Determine native value."""
-        data = self.coordinator.data.props
-        if data is None:
-            return
-        if self.entity_description.parent_key:
-            data = getattr(data, self.entity_description.parent_key)
-            if data is None:
-                return
-
-        native_value = getattr(data, self.entity_description.key)
-        if native_value is not None and self.entity_description.value:
-            return self.entity_description.value(native_value)
-
-        return native_value
+    @property
+    @override
+    def is_on(self) -> bool | None:
+        """Return the value reported by the sensor."""
+        if (data := self.coordinator.data) is not None:
+            return bool(self.entity_description.value_fn(data))
+        return None
 
 
-class RoborockTaskActiveBinarySensor(RoborockCoordinatedEntity, BinarySensorEntity):
-    """On while a cleaning task is unfinished, even when the robot is paused."""
+class RoborockBinarySensorEntityA01(RoborockCoordinatedEntityA01, BinarySensorEntity):
+    """Representation of a A01 Roborock binary sensor."""
 
-    _attr_translation_key = "task_active"
-    _attr_icon = "mdi:robot-vacuum"
-    _attr_device_class = BinarySensorDeviceClass.RUNNING
+    entity_description: RoborockBinarySensorDescriptionA01
 
     def __init__(
         self,
-        unique_id: str,
-        device_info: RoborockHassDeviceInfo,
-        coordinator: RoborockDataUpdateCoordinator,
+        coordinator: RoborockDataUpdateCoordinatorA01,
+        description: RoborockBinarySensorDescriptionA01,
     ) -> None:
         """Initialize the entity."""
-        BinarySensorEntity.__init__(self)
-        RoborockCoordinatedEntity.__init__(self, device_info, coordinator, unique_id)
+        self.entity_description = description
+        super().__init__(f"{description.key}_{coordinator.duid_slug}", coordinator)
 
     @property
-    def is_on(self) -> bool:
-        """Return True while a task is started but not finished."""
-        status = self._device_status
-        return task_is_active(
-            in_cleaning=status.in_cleaning,
-            in_returning=status.in_returning,
-            state=status.state,
-        )
+    @override
+    def is_on(self) -> bool | None:
+        """Return the value reported by the sensor."""
+        if (
+            value := self.coordinator.data.get(self.entity_description.data_protocol)
+        ) is None:
+            return None
+        return self.entity_description.value_fn(value)

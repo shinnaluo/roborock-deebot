@@ -1,194 +1,190 @@
 """Support for Roborock time."""
-from __future__ import annotations
 
-import asyncio
-import datetime  # noqa: ICN001 - the module is used as a namespace for datetime.time
-import logging
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
-from typing import Any
+import datetime as dt
+from datetime import time
+import logging
+from typing import Any, override
 
-
-from roborock.version_1_apis import AttributeCache
-from roborock.version_1_apis import RoborockClientV1 as RoborockClient
-from roborock.command_cache import CacheableAttribute
+from roborock.data import DnDTimer, ValleyElectricityTimer
+from roborock.exceptions import RoborockException
 
 from homeassistant.components.time import TimeEntity, TimeEntityDescription
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.util import slugify
-from . import EntryData, RoborockDataUpdateCoordinator
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
 from .const import DOMAIN
-from .device import RoborockEntity
-from .roborock_typing import RoborockHassDeviceInfo
+from .coordinator import (
+    RoborockConfigEntry,
+    RoborockCoordinatorType,
+    RoborockDataUpdateCoordinator,
+)
+from .entity import RoborockEntityV1
 
 _LOGGER = logging.getLogger(__name__)
 
-
-@dataclass
-class RoborockTimeDescriptionMixin:
-    """Define an entity description mixin for time entities."""
-
-    # Gets the status of the switch
-    cache_key: CacheableAttribute
-    # Sets the status of the switch
-    update_value: Callable[[AttributeCache, datetime.time], Coroutine[Any, Any, dict]]
-    # Attribute from cache
-    get_value: Callable[[AttributeCache], datetime.time]
+PARALLEL_UPDATES = 0
 
 
-@dataclass
-class RoborockTimeDescription(TimeEntityDescription, RoborockTimeDescriptionMixin):
-    """Class to describe an Roborock time entity."""
+@dataclass(frozen=True, kw_only=True)
+class RoborockTimeDescription(TimeEntityDescription):
+    """Class to describe a Roborock time entity."""
+
+    trait: Callable[[Any], Any | None]
+    """Function to determine if time entity is supported by the device."""
+
+    get_value: Callable[[Any], dt.time | None]
+    """Function to get the value from the trait."""
+
+    update_value: Callable[[Any, dt.time], Coroutine[Any, Any, None]]
+    """Function to set the value on the trait."""
 
 
 TIME_DESCRIPTIONS: list[RoborockTimeDescription] = [
     RoborockTimeDescription(
-        key="dnd_start",
-        name="DnD start",
-        translation_key="dnd_start",
-        icon="mdi:bell-cancel",
-        cache_key=CacheableAttribute.dnd_timer,
-        update_value=lambda cache, desired_time: cache.update_value(
-            [
-                desired_time.hour,
-                desired_time.minute,
-                cache.value.get("end_hour"),
-                cache.value.get("end_minute"),
-            ]
+        key="dnd_start_time",
+        translation_key="dnd_start_time",
+        trait=lambda api: api.dnd,
+        update_value=lambda trait, desired_time: trait.set_dnd_timer(
+            DnDTimer(
+                enabled=trait.enabled,
+                start_hour=desired_time.hour,
+                start_minute=desired_time.minute,
+                end_hour=trait.end_hour,
+                end_minute=trait.end_minute,
+            )
         ),
-        get_value=lambda cache: datetime.time(
-            hour=cache.value.get("start_hour"),
-            minute=cache.value.get("start_minute")
-            ),
+        get_value=lambda trait: trait.start_time,
         entity_category=EntityCategory.CONFIG,
     ),
     RoborockTimeDescription(
-        key="dnd_end",
-        name="DnD end",
-        translation_key="dnd_end",
-        icon="mdi:bell-ring",
-        cache_key=CacheableAttribute.dnd_timer,
-        update_value=lambda cache, desired_time: cache.update_value(
-            [
-                cache.value.get("start_hour"),
-                cache.value.get("start_minute"),
-                desired_time.hour,
-                desired_time.minute,
-            ]
+        key="dnd_end_time",
+        translation_key="dnd_end_time",
+        trait=lambda api: api.dnd,
+        update_value=lambda trait, desired_time: trait.set_dnd_timer(
+            DnDTimer(
+                enabled=trait.enabled,
+                start_hour=trait.start_hour,
+                start_minute=trait.start_minute,
+                end_hour=desired_time.hour,
+                end_minute=desired_time.minute,
+            )
         ),
-        get_value=lambda cache: datetime.time(
-            hour=cache.value.get("end_hour"),
-            minute=cache.value.get("end_minute")
-        ),
+        get_value=lambda trait: trait.end_time,
         entity_category=EntityCategory.CONFIG,
     ),
     RoborockTimeDescription(
-        key="valley_electricity_start",
-        name="Off-Peak charging start",
-        translation_key="valley_electricity_start",
-        icon="mdi:bell-ring",
-        cache_key=CacheableAttribute.valley_electricity_timer,
-        update_value=lambda cache, desired_time: cache.update_value(
-            [
-                desired_time.hour,
-                desired_time.minute,
-                cache.value.get("end_hour"),
-                cache.value.get("end_minute"),
-            ]
+        key="off_peak_start",
+        translation_key="off_peak_start",
+        trait=lambda api: api.valley_electricity_timer,
+        update_value=lambda trait, desired_time: trait.set_timer(
+            ValleyElectricityTimer(
+                enabled=trait.enabled,
+                start_hour=desired_time.hour,
+                start_minute=desired_time.minute,
+                end_hour=trait.end_hour,
+                end_minute=trait.end_minute,
+            )
         ),
-        get_value=lambda cache: datetime.time(
-            hour=cache.value.get("start_hour"),
-            minute=cache.value.get("start_minute")
-        ),
+        get_value=lambda trait: trait.start_time,
         entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
     ),
     RoborockTimeDescription(
-        key="valley_electricity_end",
-        name="Off-Peak charging end",
-        translation_key="valley_electricity_end",
-        icon="mdi:bell-ring",
-        cache_key=CacheableAttribute.valley_electricity_timer,
-        update_value=lambda cache, desired_time: cache.update_value(
-            [
-                cache.value.get("start_hour"),
-                cache.value.get("start_minute"),
-                desired_time.hour,
-                desired_time.minute,
-            ]
+        key="off_peak_end",
+        translation_key="off_peak_end",
+        trait=lambda api: api.valley_electricity_timer,
+        update_value=lambda trait, desired_time: trait.set_timer(
+            ValleyElectricityTimer(
+                enabled=trait.enabled,
+                start_hour=trait.start_hour,
+                start_minute=trait.start_minute,
+                end_hour=desired_time.hour,
+                end_minute=desired_time.minute,
+            )
         ),
-        get_value=lambda cache: datetime.time(
-            hour=cache.value.get("end_hour"),
-            minute=cache.value.get("end_minute")
-        ),
+        get_value=lambda trait: trait.end_time,
         entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
     ),
 ]
 
 
 async def async_setup_entry(
-        hass: HomeAssistant,
-        config_entry: ConfigEntry,
-        async_add_entities: AddEntitiesCallback,
+    hass: HomeAssistant,
+    config_entry: RoborockConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Only vacuums with mop should have binary sensor registered."""
-    domain_data: EntryData = hass.data[DOMAIN][config_entry.entry_id]
-    coordinators = [device_entry_data["coordinator"] for device_entry_data in domain_data.get("devices").values()]
+    """Set up Roborock time platform."""
+    coordinators = config_entry.runtime_data
 
-    possible_entities: list[
-        tuple[RoborockDataUpdateCoordinator, RoborockTimeDescription]
-    ] = [
-        (coordinator, description)
-        for coordinator in coordinators
-        for description in TIME_DESCRIPTIONS
-    ]
-    # We need to check if this function is supported by the device.
-    results = await asyncio.gather(
-        *(coordinator.api.cache.get(description.cache_key).async_value()
-          for coordinator, description in possible_entities),
-        return_exceptions=True
-    )
-    valid_entities: list[RoborockTime] = []
-    for (coordinator, description), result in zip(possible_entities, results):
-        device_info = coordinator.data
-        if result is None or isinstance(result, Exception):
-            _LOGGER.debug("Not adding entity because of %s", result)
-        else:
-            valid_entities.append(
-                RoborockTime(
-                    f"{description.key}_{slugify(coordinator.data.device.duid)}",
-                    device_info,
-                    description,
-                    coordinator.api,
-                )
+    @callback
+    def async_add_coordinator_entities(
+        coordinator: RoborockCoordinatorType,
+    ) -> None:
+        """Add entities for a specific coordinator."""
+        if not isinstance(coordinator, RoborockDataUpdateCoordinator):
+            return
+        entities = [
+            RoborockTimeEntity(
+                f"{description.key}_{coordinator.duid_slug}",
+                coordinator,
+                description,
+                trait,
             )
-    async_add_entities(valid_entities)
+            for description in TIME_DESCRIPTIONS
+            if (trait := description.trait(coordinator.properties_api)) is not None
+        ]
+        async_add_entities(entities)
+
+    for coordinator in coordinators.values():
+        async_add_coordinator_entities(coordinator)
+
+    config_entry.async_on_unload(
+        async_dispatcher_connect(
+            hass,
+            f"roborock_coordinator_added_{config_entry.entry_id}",
+            async_add_coordinator_entities,
+        )
+    )
 
 
-class RoborockTime(RoborockEntity, TimeEntity):
-    """A class to let you set options on a Roborock vacuum where the potential options are fixed."""
+class RoborockTimeEntity(RoborockEntityV1, TimeEntity):
+    """A class to set time options on a Roborock vacuum."""
 
     entity_description: RoborockTimeDescription
 
     def __init__(
-            self,
-            unique_id: str,
-            device_info: RoborockHassDeviceInfo,
-            description: RoborockTimeDescription,
-            api: RoborockClient,
+        self,
+        unique_id: str,
+        coordinator: RoborockDataUpdateCoordinator,
+        entity_description: RoborockTimeDescription,
+        trait: Any,
     ) -> None:
-        """Initialize the entity."""
-        TimeEntity.__init__(self)
-        RoborockEntity.__init__(self, device_info, unique_id, api)
-        self.entity_description = description
+        """Create a time entity."""
+        self.entity_description = entity_description
+        super().__init__(
+            unique_id, coordinator.device_info, api=coordinator.properties_api.command
+        )
+        self._trait = trait
 
     @property
-    def native_value(self) -> datetime.time | None:
+    @override
+    def native_value(self) -> time | None:
         """Return the value reported by the time."""
-        return self.entity_description.get_value(self.api.cache.get(self.entity_description.cache_key))
+        return self.entity_description.get_value(self._trait)
 
-    async def async_set_value(self, value: datetime.time) -> None:
+    @override
+    async def async_set_value(self, value: time) -> None:
         """Set the time."""
-        await self.entity_description.update_value(self.api.cache.get(self.entity_description.cache_key), value)
+        try:
+            await self.entity_description.update_value(self._trait, value)
+        except RoborockException as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="update_options_failed",
+            ) from err
