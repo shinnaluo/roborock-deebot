@@ -105,36 +105,63 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         devices_without_ip = [_device for _device in devices if _device.duid not in device_network]
         if len(devices_without_ip) > 0:
             device_network.update(await get_local_devices_info())
+
+    # Cloud clients are kept per device so a robot that is not reachable on the
+    # LAN can be retried through MQTT instead of failing the whole entry.
+    fallback_clients: dict[str, RoborockMqttClient] = {}
+    device_errors: dict[str, str] = {}
+
     for _device in devices:
         device_id = _device.duid
         try:
-            product: HomeDataProduct = next(
-                product
-                for product in home_data.products
-                if product.id == _device.product_id
+            product: HomeDataProduct | None = next(
+                (
+                    product
+                    for product in home_data.products
+                    if product.id == _device.product_id
+                ),
+                None,
             )
+            if product is None:
+                # Newer models are sometimes missing from the product list. Keep
+                # the device: capability checks no longer rely on the model name.
+                _LOGGER.warning(
+                    "Unknown product id %s for device %s, continuing without a model",
+                    _device.product_id,
+                    device_id,
+                )
 
             device_info = RoborockHassDeviceInfo(
                 device=_device,
-                model=product.model,
+                model=product.model if product else "",
             )
 
             map_client = await hass.async_add_executor_job(RoborockMqttClient, user_data, device_info)
 
+            main_client = map_client
             if not cloud_integration:
-                network = device_network.get(device_id)
-                if network is None:
-                    networking = await map_client.get_networking()
-                    network = DeviceNetwork(ip=networking.ip, mac="")
-                    device_network[device_id] = network
-                    hass.config_entries.async_update_entry(
-                        entry, data={"device_network": device_network, **data}
+                host: str | None = None
+                try:
+                    network = device_network.get(device_id)
+                    if network is None:
+                        networking = await map_client.get_networking()
+                        network = DeviceNetwork(ip=networking.ip, mac="")
+                        device_network[device_id] = network
+                        hass.config_entries.async_update_entry(
+                            entry, data={"device_network": device_network, **data}
+                        )
+                    host = network.get("ip")
+                except (RoborockException, asyncio.TimeoutError) as err:
+                    _LOGGER.warning(
+                        "Could not resolve the local address of %s (%s), using the cloud",
+                        device_id,
+                        err,
                     )
-                device_info.host = network.get("ip")
 
-                main_client = RoborockLocalClient(device_info)
-            else:
-                main_client = map_client
+                if host:
+                    device_info.host = host
+                    main_client = RoborockLocalClient(device_info)
+                    fallback_clients[device_id] = map_client
             data_coordinator = RoborockDataUpdateCoordinator(
                 hass,
                 main_client,
@@ -148,8 +175,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "coordinator": data_coordinator,
                 "calendar": LocalCalendarStore(hass, path)
             }
-        except RoborockException:
+        except (RoborockException, asyncio.TimeoutError) as err:
             _LOGGER.warning("Failing setting up device %s", device_id, exc_info=True)
+            device_errors[device_id] = str(err) or type(err).__name__
 
     await asyncio.gather(
         *(
@@ -159,11 +187,45 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return_exceptions=True
     )
 
+    # A robot that cannot be reached over the LAN (blocked broadcast, VLAN, or a
+    # model that does not answer locally) can still be driven through the cloud
+    # MQTT channel. Try that once before giving up on the entry.
+    for device_id, device_entry_data in list(devices_entry_data.items()):
+        coordinator = device_entry_data["coordinator"]
+        cloud_client = fallback_clients.get(device_id)
+        if coordinator.last_update_success or cloud_client is None:
+            continue
+        _LOGGER.warning(
+            "Local connection to %s failed (%s); retrying through the cloud",
+            device_id,
+            coordinator.last_exception,
+        )
+        cloud_coordinator = RoborockDataUpdateCoordinator(
+            hass,
+            cloud_client,
+            cloud_client,
+            coordinator.device_info,
+            home_data.rooms,
+            scan_interval=scan_interval,
+        )
+        await cloud_coordinator.async_refresh()
+        if cloud_coordinator.last_update_success:
+            _LOGGER.warning(
+                "Device %s is now controlled through the cloud. Turn on 'cloud integration' "
+                "in the integration options to skip the local attempt next time.",
+                device_id,
+            )
+            await coordinator.async_release()
+            device_entry_data["coordinator"] = cloud_coordinator
+        else:
+            await cloud_coordinator.async_release()
+
     success_coordinators = []
     for device_id, device_entry_data in list(devices_entry_data.items()):
         _coordinator = device_entry_data["coordinator"]
         if not _coordinator.last_update_success:
             await _coordinator.async_release()
+            device_errors[device_id] = str(_coordinator.last_exception) or "unreachable"
             # Drop the device instead of leaving a None entry behind, otherwise the
             # platform setup would crash on the unreachable device.
             devices_entry_data.pop(device_id, None)
@@ -171,8 +233,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             success_coordinators.append(_coordinator)
 
     if len(success_coordinators) == 0:
-        # Don't start if no coordinators succeeded.
-        raise ConfigEntryNotReady("There are no devices that can currently be reached.")
+        detail = "; ".join(f"{key}: {value}" for key, value in device_errors.items()) or "no devices found in the account"
+        raise ConfigEntryNotReady(
+            "No Roborock device could be reached, locally or through the cloud "
+            f"({detail}). Check that Home Assistant can reach the robot on TCP 58867, "
+            "or turn on 'cloud integration' in the integration options."
+        )
 
     await hass.config_entries.async_forward_entry_setups(entry, platforms)
 

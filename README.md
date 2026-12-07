@@ -22,6 +22,30 @@ Roborock Deebot 是一个面向 Home Assistant 的石头（Roborock）扫地机�
 结论：**功能面以 humbertogontijo 版为最佳，但要能用、能长期跑，必须在它的补丁分支上继续往前走** ——
 这就是 `roborock-deebot` 的起点（fork 自 `blka/homeassistant-roborock`，保留完整历史与 MIT 许可）。
 
+## 1.3.2：本地连不上就自动走云端
+
+之前版本默认「只走本地」：局域网广播发现（UDP 58866）→ 连设备 58867 取状态。只要有一环不通
+（Docker 非 host 网络、VLAN/访客网络、防火墙、机器人刚换过 WiFi、新固件不再应答本地端口），
+所有设备都会被判定为不可达，整条配置项报 `There are no devices that can currently be reached.`，
+而且报错里看不出是哪一步断的。
+
+1.3.2 改成三级兜底：
+
+1. 先按原来的本地方式连；
+2. 取不到 IP（`get_networking` 失败）就直接用云 MQTT，不再当场认输；
+3. 本地连上了但刷新失败，自动用同一个云客户端重建 coordinator 再试一次，日志里会写明
+   `Local connection to ... failed (...); retrying through the cloud`。
+
+只要云端这次通了，配置项就能正常加载、实体照常出，不用你再手动去选项里改。想固定走云端，
+在集成选项里勾选「使用云端模式」，下次启动就不会再浪费几秒等本地超时。
+
+另外两处也顺手改了：
+
+- 全部失败时，报错信息会带上**每台设备的失败原因**，例如
+  `No Roborock device could be reached, locally or through the cloud (xxx: ...)`，直接指明是超时还是拒绝连接。
+- 账号里出现产品库没有的 `product_id` 时不再抛 `StopIteration` 把整个配置项搞崩，只记一条警告、
+  设备照常创建（能力判断已不依赖型号字符串）。
+
 ## 1.3.0：适配 P30 Pro 这一代新机型
 
 石头 P30 Pro 的内部型号是 `roborock.vacuum.a306`，固件 `02.23.52`，**走的仍是 V1 协议**（不是 Q10 之后的
