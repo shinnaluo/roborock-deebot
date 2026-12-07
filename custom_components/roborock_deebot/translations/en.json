@@ -247,6 +247,18 @@
           "custom": "Custom",
           "custom_water_flow": "Custom"
         }
+      },
+      "dust_collection_mode": {
+        "name": "Dust collection mode",
+        "state": {
+          "smart": "Smart",
+          "light": "Light",
+          "balanced": "Balanced",
+          "max": "Max"
+        }
+      },
+      "selected_map": {
+        "name": "Current map"
       }
     },
     "vacuum": {
@@ -324,6 +336,12 @@
       },
       "valley_electricity_switch": {
         "name": "Valley electricity switch"
+      },
+      "mop_drying": {
+        "name": "Mop drying"
+      },
+      "led_status": {
+        "name": "LED light"
       }
     }
   }

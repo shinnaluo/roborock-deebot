@@ -16,11 +16,14 @@ from homeassistant.util import slugify
 from roborock.version_1_apis import AttributeCache
 from roborock.version_1_apis import RoborockClientV1 as RoborockClient
 from roborock.command_cache import CacheableAttribute
+from roborock.containers import Status
+from roborock.roborock_typing import RoborockCommand
 
 from . import EntryData, RoborockHassDeviceInfo
+from .capabilities import cache_field, dock_capabilities
 from .const import DOMAIN
 from .coordinator import RoborockDataUpdateCoordinator
-from .device import RoborockEntity
+from .device import RoborockCoordinatedEntity, RoborockEntity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,6 +100,52 @@ SWITCH_DESCRIPTIONS: list[RoborockSwitchDescription] = [
         icon="mdi:bell-cancel",
         entity_category=EntityCategory.CONFIG,
     ),
+    RoborockSwitchDescription(
+        cache_key=CacheableAttribute.led_status,
+        update_value=lambda cache, value: cache.update_value({"status": 1 if value else 0}),
+        attribute="status",
+        key="led_status",
+        name="LED light",
+        translation_key="led_status",
+        icon="mdi:lightbulb-outline",
+        entity_category=EntityCategory.CONFIG,
+    ),
+]
+
+
+@dataclass(kw_only=True)
+class RoborockCommandSwitchDescription(SwitchEntityDescription):
+    """A switch that maps directly onto a device command instead of a cache."""
+
+    turn_on_command: RoborockCommand
+    turn_on_params: dict | None
+    turn_off_command: RoborockCommand
+    turn_off_params: dict | None
+    value_fn: Callable[[Status], bool | None]
+    is_supported: Callable[[RoborockHassDeviceInfo], bool]
+
+
+# Base station actions that are not readable through the attribute cache. The
+# mop dryer is the interesting one: it can be started on demand instead of
+# waiting for the robot to decide when to dry.
+COMMAND_SWITCH_DESCRIPTIONS: list[RoborockCommandSwitchDescription] = [
+    RoborockCommandSwitchDescription(
+        key="mop_drying",
+        translation_key="mop_drying",
+        name="Mop drying",
+        icon="mdi:hair-dryer",
+        turn_on_command=RoborockCommand.APP_SET_DRYER_STATUS,
+        turn_on_params={"status": 1},
+        turn_off_command=RoborockCommand.APP_SET_DRYER_STATUS,
+        turn_off_params={"status": 0},
+        value_fn=lambda status: None if status.dry_status is None else bool(status.dry_status),
+        is_supported=lambda device_info: dock_capabilities(
+            device_info.props.status.dock_type
+            if device_info.props and device_info.props.status
+            else None
+        ).dry_mop,
+        entity_category=EntityCategory.CONFIG,
+    ),
 ]
 
 
@@ -121,7 +170,7 @@ async def async_setup_entry(
           for coordinator, description in possible_entities),
         return_exceptions=True
     )
-    valid_entities: list[RoborockSwitch] = []
+    valid_entities: list[SwitchEntity] = []
     for (coordinator, description), result in zip(possible_entities, results):
         device_info = coordinator.data
         if result is None or isinstance(result, Exception):
@@ -135,6 +184,22 @@ async def async_setup_entry(
                     coordinator.api,
                 )
             )
+
+    for device_entry_data in domain_data.get("devices").values():
+        coordinator = device_entry_data["coordinator"]
+        device_info = coordinator.data
+        for description in COMMAND_SWITCH_DESCRIPTIONS:
+            if not description.is_supported(device_info):
+                continue
+            valid_entities.append(
+                RoborockCommandSwitch(
+                    f"{description.key}_{slugify(device_info.device.duid)}",
+                    device_info,
+                    description,
+                    coordinator,
+                )
+            )
+
     async_add_entities(valid_entities)
 
 
@@ -166,4 +231,45 @@ class RoborockSwitch(RoborockEntity, SwitchEntity):
     @property
     def is_on(self) -> bool | None:
         """Return True if entity is on."""
-        return self.api.cache.get(self.entity_description.cache_key).value.get(self.entity_description.attribute) == 1
+        value = cache_field(
+            self.api.cache.get(self.entity_description.cache_key).value,
+            self.entity_description.attribute,
+        )
+        return None if value is None else value == 1
+
+
+class RoborockCommandSwitch(RoborockCoordinatedEntity, SwitchEntity):
+    """A switch whose state comes from the status payload and whose actions are commands."""
+
+    entity_description: RoborockCommandSwitchDescription
+
+    def __init__(
+            self,
+            unique_id: str,
+            device_info: RoborockHassDeviceInfo,
+            description: RoborockCommandSwitchDescription,
+            coordinator: RoborockDataUpdateCoordinator,
+    ) -> None:
+        """Initialize the entity."""
+        SwitchEntity.__init__(self)
+        RoborockCoordinatedEntity.__init__(self, device_info, coordinator, unique_id)
+        self.entity_description = description
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn on the switch."""
+        await self.send(
+            self.entity_description.turn_on_command,
+            self.entity_description.turn_on_params,
+        )
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn off the switch."""
+        await self.send(
+            self.entity_description.turn_off_command,
+            self.entity_description.turn_off_params,
+        )
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return True if entity is on."""
+        return self.entity_description.value_fn(self._device_status)

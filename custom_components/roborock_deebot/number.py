@@ -98,7 +98,11 @@ class RoborockNumberEntity(RoborockCoordinatedEntity, NumberEntity):
     @property
     def native_value(self) -> float | None:
         """Get native value."""
-        return self.api.cache.get(self.entity_description.cache_key).value
+        value = self.api.cache.get(self.entity_description.cache_key).value
+        # get_sound_volume answers with a single element list on some firmware.
+        if isinstance(value, (list, tuple)):
+            return value[0] if value else None
+        return value
 
     async def async_set_native_value(self, value: float) -> None:
         """Set native value."""

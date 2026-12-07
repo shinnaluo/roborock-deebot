@@ -1,6 +1,7 @@
 """Support for Roborock select."""
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -10,17 +11,30 @@ from roborock.roborock_message import RoborockDataProtocol
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import slugify
+from roborock.command_cache import CacheableAttribute
 from roborock.containers import Status
+from roborock.exceptions import RoborockException
 from roborock.roborock_typing import RoborockCommand
 
 from . import EntryData, RoborockHassDeviceInfo
+from .capabilities import dust_collection_code, map_labels
 from .const import DOMAIN
 from .coordinator import RoborockDataUpdateCoordinator
 from .device import RoborockCoordinatedEntity
 
 _LOGGER = logging.getLogger(__name__)
+
+# Values from RoborockDockDustCollectionModeCode. Keeping the mapping here means
+# the select works even when the pinned python-roborock does not know a mode.
+DUST_COLLECTION_MODES: dict[str, int] = {
+    "smart": 0,
+    "light": 1,
+    "balanced": 2,
+    "max": 4,
+}
 
 
 @dataclass
@@ -68,6 +82,19 @@ SELECT_DESCRIPTIONS: list[RoborockSelectDescription] = [
 ]
 
 
+async def _async_supports_dust_collection(
+    coordinator: RoborockDataUpdateCoordinator,
+) -> bool:
+    """Ask the device whether it can report a dock dust collection mode."""
+    try:
+        value = await coordinator.api.cache.get(
+            CacheableAttribute.dust_collection_mode
+        ).async_value()
+    except (RoborockException, AttributeError, TypeError, asyncio.TimeoutError):
+        return False
+    return dust_collection_code(value) is not None
+
+
 async def async_setup_entry(
         hass: HomeAssistant,
         config_entry: ConfigEntry,
@@ -77,7 +104,7 @@ async def async_setup_entry(
     domain_data: EntryData = hass.data[DOMAIN][
         config_entry.entry_id
     ]
-    entities: list[RoborockSelectEntity] = []
+    entities: list[SelectEntity] = []
     for _device_id, device_entry_data in domain_data.get("devices").items():
         coordinator = device_entry_data["coordinator"]
         device_info = coordinator.data
@@ -96,6 +123,20 @@ async def async_setup_entry(
                     )
         else:
             _LOGGER.warning("Failed setting up selects: No Roborock data")
+
+        if await _async_supports_dust_collection(coordinator):
+            entities.append(
+                RoborockDustCollectionModeSelect(
+                    f"dust_collection_mode_{unique_id}", device_info, coordinator
+                )
+            )
+
+        if device_info.map_mapping:
+            entities.append(
+                RoborockSelectedMapSelect(
+                    f"selected_map_{unique_id}", device_info, coordinator
+                )
+            )
     async_add_entities(entities)
 
 
@@ -131,3 +172,81 @@ class RoborockSelectEntity(RoborockCoordinatedEntity, SelectEntity):
     def current_option(self) -> str | None:
         """Get the current status of the select entity from device_status."""
         return self.entity_description.value_fn(self._device_status)
+
+
+class RoborockDustCollectionModeSelect(RoborockCoordinatedEntity, SelectEntity):
+    """Choose how the dock empties the dustbin."""
+
+    _attr_translation_key = "dust_collection_mode"
+    _attr_icon = "mdi:delete-variant"
+
+    def __init__(
+            self,
+            unique_id: str,
+            device_info: RoborockHassDeviceInfo,
+            coordinator: RoborockDataUpdateCoordinator,
+    ) -> None:
+        """Create the dock dust collection mode select."""
+        super().__init__(device_info, coordinator, unique_id)
+
+    @property
+    def options(self) -> list[str]:
+        """Return the available dust collection modes."""
+        return list(DUST_COLLECTION_MODES)
+
+    @property
+    def current_option(self) -> str | None:
+        """Return the mode the dock currently uses."""
+        mode = dust_collection_code(
+            self.api.cache.get(CacheableAttribute.dust_collection_mode).value
+        )
+        for name, code in DUST_COLLECTION_MODES.items():
+            if code == mode:
+                return name
+        return None
+
+    async def async_select_option(self, option: str) -> None:
+        """Set the dust collection mode."""
+        code = DUST_COLLECTION_MODES.get(option)
+        if code is None:
+            raise HomeAssistantError(f"Unknown dust collection mode: {option}")
+        await self.send(RoborockCommand.SET_DUST_COLLECTION_MODE, {"mode": code})
+
+
+class RoborockSelectedMapSelect(RoborockCoordinatedEntity, SelectEntity):
+    """Switch the robot between the maps it has stored."""
+
+    _attr_translation_key = "selected_map"
+    _attr_icon = "mdi:map"
+
+    def __init__(
+            self,
+            unique_id: str,
+            device_info: RoborockHassDeviceInfo,
+            coordinator: RoborockDataUpdateCoordinator,
+    ) -> None:
+        """Create the map select."""
+        super().__init__(device_info, coordinator, unique_id)
+
+    @property
+    def options(self) -> list[str]:
+        """Return the stored map names."""
+        return list(map_labels(self._device_info.map_mapping))
+
+    @property
+    def current_option(self) -> str | None:
+        """Return the map the robot is currently using."""
+        current = self._device_status.current_map
+        if current is None:
+            return None
+        for label, flag in map_labels(self._device_info.map_mapping).items():
+            if flag == current:
+                return label
+        return None
+
+    async def async_select_option(self, option: str) -> None:
+        """Load another stored map."""
+        flag = map_labels(self._device_info.map_mapping).get(option)
+        if flag is None:
+            raise HomeAssistantError(f"Unknown map: {option}")
+        await self.send(RoborockCommand.LOAD_MULTI_MAP, [flag])

@@ -247,6 +247,18 @@
           "custom": "自定义",
           "custom_water_flow": "自定义"
         }
+      },
+      "dust_collection_mode": {
+        "name": "集尘模式",
+        "state": {
+          "smart": "智能",
+          "light": "轻",
+          "balanced": "均衡",
+          "max": "最大"
+        }
+      },
+      "selected_map": {
+        "name": "当前地图"
       }
     },
     "vacuum": {
@@ -324,6 +336,12 @@
       },
       "valley_electricity_switch": {
         "name": "谷电充电"
+      },
+      "mop_drying": {
+        "name": "拖布烘干"
+      },
+      "led_status": {
+        "name": "机身灯光"
       }
     }
   }

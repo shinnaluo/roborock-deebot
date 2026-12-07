@@ -17,11 +17,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import slugify
 
 from . import EntryData
-from .const import (
-    DOMAIN,
-    MODELS_VACUUM_WITH_MOP,
-    MODELS_VACUUM_WITH_SEPARATE_MOP,
-)
+from .capabilities import has_mop, has_separate_mop
+from .const import DOMAIN
 from .coordinator import RoborockDataUpdateCoordinator
 from .device import RoborockCoordinatedEntity
 from .roborock_typing import RoborockHassDeviceInfo
@@ -117,12 +114,17 @@ async def async_setup_entry(
             )
         )
 
-        if model not in MODELS_VACUUM_WITH_MOP:
+        # Mop hardware is detected from what the robot reports, so models that
+        # are newer than the pinned python-roborock keep their sensors.
+        status = device_info.props.status if device_info.props else None
+        if not has_mop(status):
+            _LOGGER.debug(
+                "No mop hardware reported by %s, skipping mop binary sensors",
+                model,
+            )
             continue
 
-        sensors = VACUUM_SENSORS
-        if model in MODELS_VACUUM_WITH_SEPARATE_MOP:
-            sensors = VACUUM_SENSORS_SEPARATE_MOP
+        sensors = VACUUM_SENSORS_SEPARATE_MOP if has_separate_mop(status) else VACUUM_SENSORS
         device_prop = device_info.props
         if device_prop:
             for sensor, description in sensors.items():
