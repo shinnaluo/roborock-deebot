@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
+import datetime  # noqa: ICN001 - the module is used as a namespace for datetime.time
 import logging
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass

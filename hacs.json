@@ -1,4 +1,5 @@
 {
-    "name": "Roborock",
-    "homeassistant": "2023.10.0"
+    "name": "Roborock Deebot",
+    "render_readme": true,
+    "homeassistant": "2024.6.0"
 }

@@ -68,7 +68,8 @@
       "roborock": {
         "description": "General settings",
         "data": {
-          "cloud_integration": "Use cloud integration"
+          "cloud_integration": "Use cloud integration",
+          "scan_interval": "Update interval (seconds)"
         }
       }
     }
@@ -86,6 +87,12 @@
       },
       "reset_main_brush_consumable": {
         "name": "Reset main brush consumable"
+      },
+      "dock_wash_mop": {
+        "name": "Wash mop"
+      },
+      "dock_collect_dust": {
+        "name": "Empty dustbin"
       }
     },
     "sensor": {

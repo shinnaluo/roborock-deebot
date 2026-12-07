@@ -6,13 +6,15 @@ from enum import Enum
 from typing import Any, Dict, List, Optional
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
-from homeassistant.components.vacuum import ATTR_BATTERY_ICON
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import slugify
 from roborock import RoborockStateCode
 from roborock.exceptions import RoborockException
+
+# Removed from homeassistant.components.vacuum in newer HA releases.
+ATTR_BATTERY_ICON = "battery_icon"
 
 from . import EntryData
 from .common.image_handler import ImageHandlerRoborock

@@ -8,7 +8,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_DEVICE_ID, CONF_HOST
 from homeassistant.core import callback
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult as FlowResult
 from roborock.web_api import RoborockApiClient
 from roborock.containers import UserData
 
@@ -29,10 +29,14 @@ from .const import (
     CONF_RIGHT,
     CONF_ROTATE,
     CONF_SCALE,
+    CONF_SCAN_INTERVAL,
     CONF_TOP,
     CONF_TRIM,
     CONF_USER_DATA,
+    DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
     VACUUM,
 )
 from .utils import get_nested_dict, set_nested_dict
@@ -309,9 +313,17 @@ OPTION_SCHEMA = {
     **{f"{CAMERA}.{cs_key}": cs_value for cs_key, cs_value in CAMERA_SCHEMA.items()},
 }
 
-ROBOROCK_VALUES = {CONF_CLOUD_INTEGRATION: False}
+ROBOROCK_VALUES = {
+    CONF_CLOUD_INTEGRATION: False,
+    CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
+}
 
-ROBOROCK_SCHEMA = {CONF_CLOUD_INTEGRATION: vol.Coerce(bool)}
+ROBOROCK_SCHEMA = {
+    CONF_CLOUD_INTEGRATION: vol.Coerce(bool),
+    CONF_SCAN_INTERVAL: vol.All(
+        vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)
+    ),
+}
 
 
 class RoborockOptionsFlowHandler(config_entries.OptionsFlow):

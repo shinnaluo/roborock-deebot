@@ -11,23 +11,12 @@ import voluptuous as vol
 from roborock.roborock_message import RoborockDataProtocol
 
 from homeassistant.components.vacuum import (
-    ATTR_BATTERY_ICON,
     ATTR_FAN_SPEED,
     ATTR_FAN_SPEED_LIST,
     StateVacuumEntity,
+    VacuumActivity,
     VacuumEntityFeature,
 )
-
-from homeassistant.components.vacuum import VacuumActivity
-
-CLEANING = VacuumActivity.CLEANING
-DOCKED = VacuumActivity.DOCKED
-ERROR = VacuumActivity.ERROR
-IDLE = VacuumActivity.IDLE
-PAUSED = VacuumActivity.PAUSED
-RETURNING = VacuumActivity.RETURNING
-
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_BATTERY_LEVEL, ATTR_STATE
 from homeassistant.core import HomeAssistant
@@ -43,6 +32,17 @@ from .const import DOMAIN
 from .coordinator import RoborockDataUpdateCoordinator
 from .device import RoborockCoordinatedEntity
 from .roborock_typing import RoborockHassDeviceInfo
+
+# Removed from homeassistant.components.vacuum in newer HA releases, keep a local
+# copy so the extra state attribute keeps working on every supported version.
+ATTR_BATTERY_ICON = "battery_icon"
+
+CLEANING = VacuumActivity.CLEANING
+DOCKED = VacuumActivity.DOCKED
+ERROR = VacuumActivity.ERROR
+IDLE = VacuumActivity.IDLE
+PAUSED = VacuumActivity.PAUSED
+RETURNING = VacuumActivity.RETURNING
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -176,6 +176,18 @@ def add_services() -> None:
             }
         ),
         RoborockVacuum.async_clean_segment.__name__,
+    )
+    platform.async_register_entity_service(
+        "vacuum_clean_segment_by_name",
+        cv.make_entity_service_schema(
+            {
+                vol.Required("rooms"): vol.Any(cv.string, [cv.string]),
+                vol.Optional("repeats"): vol.All(
+                    vol.Coerce(int), vol.Clamp(min=1, max=3)
+                ),
+            }
+        ),
+        RoborockVacuum.async_clean_segment_by_name.__name__,
     )
     platform.async_register_entity_service(
         "vacuum_load_multi_map",
@@ -361,7 +373,7 @@ class RoborockVacuum(RoborockCoordinatedEntity, StateVacuumEntity, ABC):
     def is_paused_idle_or_error(self) -> bool:
         """Return if the vacuum is in paused, idle or error state."""
         return self.state == PAUSED or self.state == IDLE or self.state == ERROR
-        
+
     async def async_start(self) -> None:
         """Start the vacuum."""
         if self.is_paused_idle_or_error() and self._device_status.in_cleaning == 2:
@@ -516,6 +528,42 @@ class RoborockVacuum(RoborockCoordinatedEntity, StateVacuumEntity, ABC):
             RoborockCommand.APP_SEGMENT_CLEAN,
             params,
         )
+
+    async def async_clean_segment_by_name(self, rooms, repeats: int | None = None):
+        """Clean segments referenced by the room names used in the Roborock app."""
+        if isinstance(rooms, str):
+            rooms = [room.strip() for room in rooms.split(",") if room.strip()]
+
+        room_mapping = self.coordinator.data.room_mapping or {}
+        name_to_segment = {
+            slugify(name): segment_id
+            for segment_id, name in room_mapping.items()
+            if name
+        }
+
+        segments: list[int] = []
+        unknown: list[str] = []
+        for room in rooms:
+            segment_id = name_to_segment.get(slugify(str(room)))
+            if segment_id is not None:
+                segments.append(segment_id)
+            elif str(room).strip().isdigit():
+                # Allow numeric segment ids as a fallback.
+                segments.append(int(str(room).strip()))
+            else:
+                unknown.append(str(room))
+
+        if unknown:
+            known = ", ".join(sorted(name for name in room_mapping.values() if name))
+            raise HomeAssistantError(
+                f"Unknown room(s): {', '.join(unknown)}. Known rooms: {known or 'none'}"
+            )
+
+        if not segments:
+            raise HomeAssistantError("No rooms were given to clean")
+
+        _LOGGER.debug("Cleaning segments %s from rooms %s", segments, rooms)
+        await self.async_clean_segment(segments, repeats)
 
     async def async_clean_zone(self, zone: list, repeats: int = 1):
         """Clean selected area for the number of repeats indicated."""

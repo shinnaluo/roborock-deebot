@@ -12,10 +12,8 @@ from roborock.version_1_apis import RoborockMqttClientV1 as RoborockMqttClient
 from roborock.containers import HomeDataRoom, MultiMapsList, RoborockBase
 from roborock.exceptions import RoborockException
 
-from .const import DOMAIN
+from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
 from .roborock_typing import RoborockHassDeviceInfo
-
-SCAN_INTERVAL = timedelta(seconds=30)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,10 +29,16 @@ class RoborockDataUpdateCoordinator(
             client: RoborockClient,
             map_client: RoborockMqttClient,
             device_info: RoborockHassDeviceInfo,
-            rooms: list[HomeDataRoom]
+            rooms: list[HomeDataRoom],
+            scan_interval: int = DEFAULT_SCAN_INTERVAL,
     ) -> None:
         """Initialize."""
-        super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=SCAN_INTERVAL)
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=DOMAIN,
+            update_interval=timedelta(seconds=scan_interval),
+        )
         self.api = client
         self.map_api = map_client
         self.devices_maps: dict[str, MultiMapsList] = {}
@@ -115,6 +119,9 @@ class RoborockDataUpdateCoordinator(
         """Update data via library."""
         try:
             await self.fill_device_info(self.device_info)
-        except RoborockException as ex:
+        except (RoborockException, asyncio.TimeoutError) as ex:
+            # Devices go to sleep / drop off Wi-Fi frequently; surface it as a normal
+            # update failure so entities become unavailable instead of logs full of
+            # tracebacks.
             raise UpdateFailed(ex) from ex
         return self.device_info

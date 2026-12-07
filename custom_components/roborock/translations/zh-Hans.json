@@ -1,0 +1,319 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "请选择登录方式",
+        "menu_options": {
+          "code": "邮箱验证码登录",
+          "password": "密码登录"
+        }
+      },
+      "email": {
+        "description": "请输入石头（Roborock）App 的账号信息",
+        "data": {
+          "username": "邮箱"
+        }
+      },
+      "code": {
+        "description": "请输入发送到邮箱的验证码",
+        "data": {
+          "code": "验证码"
+        }
+      },
+      "password": {
+        "description": "请输入账号密码",
+        "data": {
+          "password": "密码"
+        }
+      }
+    },
+    "error": {
+      "no_device": "该石头账号下没有找到设备",
+      "auth": "登录失败，请检查账号信息"
+    },
+    "abort": {
+      "already_configured": "该账号已配置",
+      "already_in_progress": "该账号正在配置中"
+    }
+  },
+  "options": {
+    "step": {
+      "user": {
+        "description": "请选择要配置的项目",
+        "menu_options": {
+          "vacuum": "扫地机",
+          "camera": "地图相机",
+          "roborock": "通用设置"
+        }
+      },
+      "camera": {
+        "description": "地图相机选项",
+        "data": {
+          "map_transformation:scale": "地图缩放",
+          "map_transformation:rotate": "地图旋转",
+          "map_transformation:trim:left": "左侧裁剪",
+          "map_transformation:trim:right": "右侧裁剪",
+          "map_transformation:trim:top": "顶部裁剪",
+          "map_transformation:trim:bottom": "底部裁剪",
+          "include_ignored_obstacles": "显示已忽略的障碍物",
+          "include_nogo": "显示禁区"
+        }
+      },
+      "vacuum": {
+        "description": "扫地机选项",
+        "data": {
+          "include_shared": "包含共享设备"
+        }
+      },
+      "roborock": {
+        "description": "通用设置",
+        "data": {
+          "cloud_integration": "使用云端模式",
+          "scan_interval": "刷新间隔（秒）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reset_sensor_consumable": {
+        "name": "重置传感器寿命"
+      },
+      "reset_filter_consumable": {
+        "name": "重置滤网寿命"
+      },
+      "reset_side_brush_consumable": {
+        "name": "重置边刷寿命"
+      },
+      "reset_main_brush_consumable": {
+        "name": "重置主刷寿命"
+      },
+      "dock_wash_mop": {
+        "name": "清洗拖布"
+      },
+      "dock_collect_dust": {
+        "name": "集尘"
+      }
+    },
+    "sensor": {
+      "current_error": {
+        "name": "当前故障",
+        "state": {
+          "none": "无",
+          "lidar_blocked": "激光雷达被遮挡，请清理后重试。",
+          "bumper_stuck": "碰撞板卡住，请清理并轻拍复位。",
+          "wheels_suspended": "轮子悬空，请把机器移到地面后重新启动。",
+          "cliff_sensor_error": "悬崖传感器异常，请清理传感器并远离台阶后重启。",
+          "main_brush_jammed": "主刷卡住，请清理主刷及轴承。",
+          "side_brush_jammed": "边刷卡住，请拆下边刷清理。",
+          "wheels_jammed": "轮子卡住，请移动机器后重新启动。",
+          "robot_trapped": "机器被困，请清理周边障碍物。",
+          "no_dustbin": "未安装尘盒，请装好尘盒和滤网。",
+          "low_battery": "电量过低，请充电后重试。",
+          "charging_error": "充电异常，请清洁充电触点后重试。",
+          "battery_error": "电池异常。",
+          "wall_sensor_dirty": "沿墙传感器脏污，请清洁。",
+          "robot_tilted": "机器倾斜，请移到平地后重启。",
+          "side_brush_error": "边刷异常，请重置机器。",
+          "fan_error": "风机异常，请重置机器。",
+          "vertical_bumper_pressed": "前撞板被按下，请移动机器后重试。",
+          "dock_locator_error": "回充定位异常，请清理后重试。",
+          "return_to_dock_fail": "无法回充，请清洁充电座定位信标后重试。",
+          "nogo_zone_detected": "检测到禁区或虚拟墙，请移动机器。",
+          "vibrarise_jammed": "振动拖布系统卡住，请检查是否有异物。",
+          "robot_on_carpet": "机器在地毯上，请移到硬质地面后重试。",
+          "filter_blocked": "滤网堵塞或潮湿，请清洁晾干后重试。",
+          "invisible_wall_detected": "检测到禁区或虚拟墙，请把机器移出该区域。",
+          "cannot_cross_carpet": "无法越过地毯，请把机器移到地毯另一侧后重启。",
+          "internal_error": "内部错误，请重置机器。"
+        }
+      },
+      "last_clean_start": {
+        "name": "上次清扫开始时间"
+      },
+      "last_clean_end": {
+        "name": "上次清扫结束时间"
+      },
+      "last_clean_duration": {
+        "name": "上次清扫时长"
+      },
+      "last_clean_area": {
+        "name": "上次清扫面积"
+      },
+      "current_clean_duration": {
+        "name": "本次清扫时长"
+      },
+      "current_clean_area": {
+        "name": "本次清扫面积"
+      },
+      "total_duration": {
+        "name": "累计清扫时长"
+      },
+      "total_clean_area": {
+        "name": "累计清扫面积"
+      },
+      "total_clean_count": {
+        "name": "累计清扫次数"
+      },
+      "total_dust_collection_count": {
+        "name": "累计集尘次数"
+      },
+      "main_brush_left": {
+        "name": "主刷剩余寿命"
+      },
+      "side_brush_left": {
+        "name": "边刷剩余寿命"
+      },
+      "filter_left": {
+        "name": "滤网剩余寿命"
+      },
+      "sensor_dirty_left": {
+        "name": "传感器清洁剩余寿命"
+      },
+      "dock_washing_mode": {
+        "name": "基站洗拖布模式"
+      },
+      "dock_dust_collection_mode": {
+        "name": "基站集尘模式"
+      },
+      "dock_mop_wash_mode_interval": {
+        "name": "基站拖布清洗间隔"
+      },
+      "current_map_selected": {
+        "name": "当前地图"
+      },
+      "current_room": {
+        "name": "当前房间"
+      },
+      "dock_status": {
+        "name": "基站状态"
+      },
+      "mop_drying_status": {
+        "name": "拖布烘干状态"
+      },
+      "mop_drying_remaining_time": {
+        "name": "拖布烘干剩余时间"
+      },
+      "clean_percent": {
+        "name": "清扫进度"
+      },
+      "battery": {
+        "name": "电量"
+      }
+    },
+    "binary_sensor": {
+      "mop_attached": {
+        "name": "拖布已安装"
+      },
+      "water_box_attached": {
+        "name": "水箱已安装"
+      },
+      "water_shortage": {
+        "name": "缺水"
+      }
+    },
+    "select": {
+      "mop_mode": {
+        "name": "清扫路线",
+        "state": {
+          "fast": "快速",
+          "standard": "标准",
+          "deep": "深度",
+          "deep_plus": "深度+",
+          "custom": "自定义"
+        }
+      },
+      "mop_intensity": {
+        "name": "拖布水量",
+        "state": {
+          "off": "关闭",
+          "low": "低",
+          "mild": "轻柔",
+          "moderate": "适中",
+          "medium": "中",
+          "intense": "强力",
+          "high": "高",
+          "custom": "自定义",
+          "custom_water_flow": "自定义"
+        }
+      }
+    },
+    "vacuum": {
+      "roborock": {
+        "state_attributes": {
+          "fan_speed": {
+            "state": {
+              "auto": "自动",
+              "balanced": "均衡",
+              "custom": "自定义",
+              "gentle": "轻柔",
+              "off": "关闭",
+              "max": "最大",
+              "max_plus": "最大+",
+              "medium": "中",
+              "quiet": "安静",
+              "silent": "静音",
+              "standard": "标准",
+              "turbo": "强力"
+            }
+          },
+          "status": {
+            "state": {
+              "starting": "启动中",
+              "charger_disconnected": "充电座断开",
+              "idle": "待机",
+              "remote_control_active": "遥控中",
+              "cleaning": "清扫中",
+              "returning_home": "返回充电座",
+              "manual_mode": "手动模式",
+              "charging": "充电中",
+              "charging_problem": "充电异常",
+              "paused": "已暂停",
+              "spot_cleaning": "定点清扫",
+              "error": "故障",
+              "shutting_down": "关机中",
+              "updating": "升级中",
+              "docking": "回充中",
+              "going_to_target": "前往目标点",
+              "zoned_cleaning": "划区清扫",
+              "segment_cleaning": "选区清扫",
+              "emptying_the_bin": "集尘中",
+              "washing_the_mop": "洗拖布中",
+              "going_to_wash_the_mop": "前往洗拖布",
+              "charging_complete": "充电完成",
+              "device_offline": "设备离线"
+            }
+          }
+        }
+      }
+    },
+    "time": {
+      "dnd_start": {
+        "name": "勿扰开始时间"
+      },
+      "dnd_end": {
+        "name": "勿扰结束时间"
+      },
+      "valley_electricity_start": {
+        "name": "谷电充电开始时间"
+      },
+      "valley_electricity_end": {
+        "name": "谷电充电结束时间"
+      }
+    },
+    "switch": {
+      "child_lock": {
+        "name": "童锁"
+      },
+      "flow_led_status": {
+        "name": "状态指示灯"
+      },
+      "dnd_switch": {
+        "name": "勿扰模式"
+      },
+      "valley_electricity_switch": {
+        "name": "谷电充电"
+      }
+    }
+  }
+}

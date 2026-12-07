@@ -166,3 +166,26 @@ vacuum_load_multi_map:
                 number:
                     min: 0
                     max: 4
+
+vacuum_clean_segment_by_name:
+    name: Vacuum clean segments by room name
+    description: Start cleaning of the room(s) using the names shown in the Roborock app (e.g. 客厅, 厨房). Numeric segment ids are accepted as a fallback.
+    target:
+        entity:
+            integration: roborock
+            domain: vacuum
+    fields:
+        rooms:
+            name: Rooms
+            description: One room name, a comma separated string or a list of room names.
+            required: true
+            example: '["客厅","厨房"]'
+            selector:
+                object:
+        repeats:
+            name: Repeats
+            description: Number of cleaning repeats for each room.
+            selector:
+                number:
+                    min: 1
+                    max: 3

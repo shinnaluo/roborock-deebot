@@ -11,8 +11,13 @@ from roborock.web_api import RoborockApiClient
 from roborock.version_1_apis import RoborockMqttClientV1 as RoborockMqttClient
 from roborock.version_1_apis import RoborockLocalClientV1 as RoborockLocalClient
 from roborock.containers import HomeData, HomeDataProduct, UserData
-from roborock.protocol import RoborockProtocol
-from slugify import slugify
+
+try:  # python-roborock >= 2.55 moved the discovery protocol out of roborock.protocol
+    from roborock.broadcast_protocol import RoborockProtocol
+except ImportError:  # pragma: no cover - legacy python-roborock
+    from roborock.protocol import RoborockProtocol
+
+from homeassistant.util import slugify
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -21,6 +26,8 @@ from .const import (
     CONF_CLOUD_INTEGRATION,
     CONF_HOME_DATA,
     CONF_INCLUDE_SHARED,
+    CONF_SCAN_INTERVAL,
+    DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     PLATFORMS,
     VACUUM,
@@ -47,6 +54,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     vacuum_options = entry.options.get(VACUUM, {})
     integration_options = entry.options.get(DOMAIN, {})
     cloud_integration = integration_options.get(CONF_CLOUD_INTEGRATION, False)
+    scan_interval = integration_options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
     include_shared = (
         vacuum_options.get(CONF_INCLUDE_SHARED, True)
     )
@@ -117,7 +125,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             else:
                 main_client = map_client
             data_coordinator = RoborockDataUpdateCoordinator(
-                hass, main_client, map_client, device_info, home_data.rooms
+                hass,
+                main_client,
+                map_client,
+                device_info,
+                home_data.rooms,
+                scan_interval=scan_interval,
             )
             path = Path(hass.config.path(STORAGE_PATH.format(key=f"{DOMAIN}.{entry.entry_id}.{slugify(device_id)}")))
             devices_entry_data[device_id] = {
@@ -125,7 +138,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "calendar": LocalCalendarStore(hass, path)
             }
         except RoborockException:
-            _LOGGER.warning(f"Failing setting up device {device_id}")
+            _LOGGER.warning("Failing setting up device %s", device_id, exc_info=True)
 
     await asyncio.gather(
         *(
@@ -136,11 +149,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     success_coordinators = []
-    for device_id, device_entry_data in devices_entry_data.items():
+    for device_id, device_entry_data in list(devices_entry_data.items()):
         _coordinator = device_entry_data["coordinator"]
         if not _coordinator.last_update_success:
             await _coordinator.async_release()
-            devices_entry_data[device_id] = None
+            # Drop the device instead of leaving a None entry behind, otherwise the
+            # platform setup would crash on the unreachable device.
+            devices_entry_data.pop(device_id, None)
         else:
             success_coordinators.append(_coordinator)
 

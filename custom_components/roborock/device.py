@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity import DeviceInfo, Entity
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from roborock.version_1_apis import RoborockClientV1 as RoborockClient
 from roborock.version_1_apis.roborock_client_v1 import RT
@@ -76,8 +76,8 @@ class RoborockEntity(Entity):
     async def send(
             self,
             method: RoborockCommand,
-            params: Optional[list | dict] = None,
-            return_type: Optional[type[RT]] = None,
+            params: list | dict | None = None,
+            return_type: type[RT] | None = None,
     ) -> RT:
         """Send a command to a vacuum cleaner."""
         try:
@@ -112,8 +112,8 @@ class RoborockCoordinatedEntity(RoborockEntity, CoordinatorEntity[RoborockDataUp
     async def send(
             self,
             method: RoborockCommand,
-            params: Optional[list | dict] = None,
-            return_type: Optional[type[RT]] = None,
+            params: list | dict | None = None,
+            return_type: type[RT] | None = None,
     ) -> RT:
         """Send a command to a vacuum cleaner."""
         response = await super().send(method, params, return_type)
@@ -122,10 +122,14 @@ class RoborockCoordinatedEntity(RoborockEntity, CoordinatorEntity[RoborockDataUp
 
     def _update_from_listener(self, value: Status | Consumable):
         """Update the status or consumable data from a listener and then write the new entity state."""
+        if self.coordinator.device_info.props is None:
+            return
         if isinstance(value, Status):
             self.coordinator.device_info.props.status = value
         else:
             self.coordinator.device_info.props.consumable = value
-        self.coordinator.data = self.coordinator.device_info.props
+        # Keep the coordinator payload as RoborockHassDeviceInfo: entities read
+        # ``coordinator.data.props`` and used to break after a push update.
+        self.coordinator.data = self.coordinator.device_info
         self.schedule_update_ha_state()
 

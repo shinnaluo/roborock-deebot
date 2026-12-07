@@ -1,42 +1,22 @@
-# Roborock integration for HomeAsssistant
+# Roborock Deebot
 
+石头（Roborock）扫地机器人的 Home Assistant 自定义集成，本地优先、云端兜底，不经过小米 MIoT。
 
-## About this repo
-I've bought a Roborock S7 Maxv and hated the fact that I had to use the Roborock App or the previous existing HomeAssistant integration. But not both.
+基于 `humbertogontijo/homeassistant-roborock` 的维护分支，已升级到 `python-roborock` 2.61.0 并补齐：
 
-Using the Xiaomi integration there is also a limit to the number of map request which this integration don't have
+- 简体中文翻译（实体、状态、故障码、配置流程）
+- 诊断信息下载（账号字段自动脱敏）
+- 基站动作按钮：清洗拖布、集尘（按机型自动出现）
+- 按房间名清扫服务 `roborock.vacuum_clean_segment_by_name`
+- 可调刷新间隔（10–600 秒）
+- 修复：设备不可达导致平台初始化崩溃、推送更新后实体报错、超时未捕获
 
-Hope everyone can enjoy this integration along side the Roborock App
+安装：HACS → 自定义存储库 → 添加本仓库 URL（类别：集成）→ 搜索 `Roborock Deebot` → 重启 HA →
+设置 → 设备与服务 → 添加集成 → `Roborock` → 用石头 App 邮箱登录。
 
-[![Buy me a coffee!](https://www.buymeacoffee.com/assets/img/custom_images/black_img.png)](https://www.buymeacoffee.com/humbertogontijo)
+完整说明见 [README](https://github.com/shinnaluo/roborock-deebot)。
 
----
+## Credits
 
-## Installation
-
-I recommend installing it through [HACS](https://github.com/hacs/integration)
-
-### Installing via HACS
-
-1. Go to HACS->Integrations
-2. Add this repo into your HACS custom repositories
-3. Search for Roborock and Download it
-4. Restart your HomeAssistant
-5. Go to Settings->Devices & Services
-6. Shift reload your browser
-7. Click Add Integration
-8. Search for Roborock
-9. Type your username used in the Roborock App and hit submit
-10. You will receive an Email with a verification code
-11. Type the verification code and hit submit
-12. You're all set
-
-
----
-
-## Special thanks
-
-Thanks @rovo89 for https://gist.github.com/rovo89/dff47ed19fca0dfdda77503e66c2b7c7
-And thanks @PiotrMachowski for https://github.com/PiotrMachowski/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor
-
----
+humbertogontijo（原始集成与 python-roborock）、blka（兼容补丁分支）、xiamy-summer/ha-ecovacs-deebot（基站按钮与中文翻译参考）。
+MIT License.
