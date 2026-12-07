@@ -32,6 +32,7 @@ from .const import DOMAIN
 from .coordinator import RoborockDataUpdateCoordinator
 from .device import RoborockCoordinatedEntity
 from .roborock_typing import RoborockHassDeviceInfo
+from .room_names import UnknownRoomError, resolve_rooms
 
 # Removed from homeassistant.components.vacuum in newer HA releases, keep a local
 # copy so the extra state attribute keeps working on every supported version.
@@ -531,33 +532,11 @@ class RoborockVacuum(RoborockCoordinatedEntity, StateVacuumEntity, ABC):
 
     async def async_clean_segment_by_name(self, rooms, repeats: int | None = None):
         """Clean segments referenced by the room names used in the Roborock app."""
-        if isinstance(rooms, str):
-            rooms = [room.strip() for room in rooms.split(",") if room.strip()]
-
         room_mapping = self.coordinator.data.room_mapping or {}
-        name_to_segment = {
-            slugify(name): segment_id
-            for segment_id, name in room_mapping.items()
-            if name
-        }
-
-        segments: list[int] = []
-        unknown: list[str] = []
-        for room in rooms:
-            segment_id = name_to_segment.get(slugify(str(room)))
-            if segment_id is not None:
-                segments.append(segment_id)
-            elif str(room).strip().isdigit():
-                # Allow numeric segment ids as a fallback.
-                segments.append(int(str(room).strip()))
-            else:
-                unknown.append(str(room))
-
-        if unknown:
-            known = ", ".join(sorted(name for name in room_mapping.values() if name))
-            raise HomeAssistantError(
-                f"Unknown room(s): {', '.join(unknown)}. Known rooms: {known or 'none'}"
-            )
+        try:
+            segments = resolve_rooms(rooms, room_mapping)
+        except UnknownRoomError as err:
+            raise HomeAssistantError(str(err)) from err
 
         if not segments:
             raise HomeAssistantError("No rooms were given to clean")

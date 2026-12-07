@@ -3,8 +3,8 @@ author:
   name: shinnaluo
 description: Roborock Deebot - Roborock vacuum integration for Home Assistant (local first)
 files:
-  - custom_components/roborock/__init__.py
-  - custom_components/roborock/vacuum.py
+  - custom_components/roborock_deebot/__init__.py
+  - custom_components/roborock_deebot/vacuum.py
 keywords:
   - vacuum
   - robot

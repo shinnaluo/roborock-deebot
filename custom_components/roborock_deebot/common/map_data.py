@@ -5,11 +5,11 @@ from collections.abc import Callable
 
 from PIL.Image import Image as ImageType
 
-from custom_components.roborock.common.types import (
+from custom_components.roborock_deebot.common.types import (
     CalibrationPoints,
     ImageConfig,
 )
-from custom_components.roborock.const import *
+from custom_components.roborock_deebot.const import *
 
 
 class Point:

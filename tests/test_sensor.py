@@ -14,7 +14,7 @@ from roborock import (
     SIDE_BRUSH_REPLACE_TIME,
 )
 
-from custom_components.roborock.sensor import (
+from custom_components.roborock_deebot.sensor import (
     ATTR_CLEAN_SUMMARY_COUNT,
     ATTR_CLEAN_SUMMARY_DUST_COLLECTION_COUNT,
     ATTR_CLEAN_SUMMARY_TOTAL_AREA,

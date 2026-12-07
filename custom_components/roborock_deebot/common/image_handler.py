@@ -6,9 +6,9 @@ from collections.abc import Callable
 from PIL import Image, ImageDraw, ImageFont
 from PIL.Image import Image as ImageType
 
-from custom_components.roborock.common.map_data import ImageData, Path, Area, Wall, Zone, Point, Obstacle, Room
-from custom_components.roborock.common.types import Colors, ImageConfig, Sizes, Color, Texts
-from custom_components.roborock.const import *
+from custom_components.roborock_deebot.common.map_data import ImageData, Path, Area, Wall, Zone, Point, Obstacle, Room
+from custom_components.roborock_deebot.common.types import Colors, ImageConfig, Sizes, Color, Texts
+from custom_components.roborock_deebot.const import *
 
 _LOGGER = logging.getLogger(__name__)
 

@@ -25,6 +25,7 @@ from .const import (
 from .coordinator import RoborockDataUpdateCoordinator
 from .device import RoborockCoordinatedEntity
 from .roborock_typing import RoborockHassDeviceInfo
+from .task_state import task_is_active
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -103,35 +104,44 @@ async def async_setup_entry(
         coordinator = device_entry_data["coordinator"]
         device_info = coordinator.data
         model = device_info.model
+        unique_id = slugify(device_info.device.duid)
+        if not coordinator.data or device_info.props is None:
+            _LOGGER.warning("Failed setting up binary sensors no Roborock data")
+            continue
+
+        # Every robot gets the task_active sensor: it is the only entity that
+        # tells a paused/recharging robot apart from a finished one.
+        entities.append(
+            RoborockTaskActiveBinarySensor(
+                f"task_active_{unique_id}", device_info, coordinator
+            )
+        )
+
         if model not in MODELS_VACUUM_WITH_MOP:
-            return
+            continue
 
         sensors = VACUUM_SENSORS
         if model in MODELS_VACUUM_WITH_SEPARATE_MOP:
             sensors = VACUUM_SENSORS_SEPARATE_MOP
-        unique_id = slugify(device_info.device.duid)
-        if coordinator.data:
-            device_prop = device_info.props
-            if device_prop:
-                for sensor, description in sensors.items():
-                    parent_key_data = getattr(device_prop, description.parent_key)
-                    if parent_key_data is None:
-                        _LOGGER.debug(
-                            "It seems the %s does not support the %s as the initial value is None",
-                            device_info.model,
-                            sensor,
-                        )
-                        continue
-                    entities.append(
-                        RoborockBinarySensor(
-                            f"{sensor}_{unique_id}",
-                            device_info,
-                            coordinator,
-                            description,
-                        )
+        device_prop = device_info.props
+        if device_prop:
+            for sensor, description in sensors.items():
+                parent_key_data = getattr(device_prop, description.parent_key)
+                if parent_key_data is None:
+                    _LOGGER.debug(
+                        "It seems the %s does not support the %s as the initial value is None",
+                        device_info.model,
+                        sensor,
                     )
-        else:
-            _LOGGER.warning("Failed setting up binary sensors no Roborock data")
+                    continue
+                entities.append(
+                    RoborockBinarySensor(
+                        f"{sensor}_{unique_id}",
+                        device_info,
+                        coordinator,
+                        description,
+                    )
+                )
 
     async_add_entities(entities)
 
@@ -179,3 +189,31 @@ class RoborockBinarySensor(RoborockCoordinatedEntity, BinarySensorEntity):
             return self.entity_description.value(native_value)
 
         return native_value
+
+
+class RoborockTaskActiveBinarySensor(RoborockCoordinatedEntity, BinarySensorEntity):
+    """On while a cleaning task is unfinished, even when the robot is paused."""
+
+    _attr_translation_key = "task_active"
+    _attr_icon = "mdi:robot-vacuum"
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+
+    def __init__(
+        self,
+        unique_id: str,
+        device_info: RoborockHassDeviceInfo,
+        coordinator: RoborockDataUpdateCoordinator,
+    ) -> None:
+        """Initialize the entity."""
+        BinarySensorEntity.__init__(self)
+        RoborockCoordinatedEntity.__init__(self, device_info, coordinator, unique_id)
+
+    @property
+    def is_on(self) -> bool:
+        """Return True while a task is started but not finished."""
+        status = self._device_status
+        return task_is_active(
+            in_cleaning=status.in_cleaning,
+            in_returning=status.in_returning,
+            state=status.state,
+        )

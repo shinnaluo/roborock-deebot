@@ -10,7 +10,7 @@ from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.components.time import DOMAIN as TIME_DOMAIN
 from homeassistant.components.vacuum import DOMAIN as VACUUM_DOMAIN
 
-DOMAIN = "roborock"
+DOMAIN = "roborock_deebot"
 CONF_ENTRY_USERNAME = "username"
 CONF_ENTRY_CODE = "code"
 CONF_ENTRY_PASSWORD = "password"

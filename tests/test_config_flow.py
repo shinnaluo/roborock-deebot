@@ -8,7 +8,7 @@ from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.roborock.const import CAMERA, \
+from custom_components.roborock_deebot.const import CAMERA, \
     CONF_BOTTOM, \
     CONF_ENTRY_CODE, \
     CONF_ENTRY_USERNAME, \
@@ -31,7 +31,7 @@ from .mock_data import HOME_DATA, MOCK_CONFIG, USER_DATA, USER_EMAIL
 async def test_successful_config_flow(hass: HomeAssistant, bypass_api_fixture):
     """Test a successful config flow."""
     with patch(
-            "custom_components.roborock.async_setup_entry", return_value=True
+            "custom_components.roborock_deebot.async_setup_entry", return_value=True
     ):
         # Initialize a config flow
         result = await hass.config_entries.flow.async_init(
@@ -49,7 +49,7 @@ async def test_successful_config_flow(hass: HomeAssistant, bypass_api_fixture):
 
         # Provide email address to config flow
         with patch(
-                "custom_components.roborock.config_flow.RoborockApiClient.request_code",
+                "custom_components.roborock_deebot.config_flow.RoborockApiClient.request_code",
                 return_value=None,
         ):
             result = await hass.config_entries.flow.async_configure(
@@ -61,13 +61,13 @@ async def test_successful_config_flow(hass: HomeAssistant, bypass_api_fixture):
 
         # Provide code from email to config flow
         with patch(
-                "custom_components.roborock.config_flow.RoborockApiClient.code_login",
+                "custom_components.roborock_deebot.config_flow.RoborockApiClient.code_login",
                 return_value=USER_DATA,
         ), patch(
             "roborock.api.RoborockApiClient.get_home_data",
             return_value=HOME_DATA,
         ), patch(
-            "custom_components.roborock.get_local_devices_info",
+            "custom_components.roborock_deebot.get_local_devices_info",
             side_effect=lambda: {device.duid: {"ip": "127.0.0.1"} for device in HOME_DATA.devices}
         ):
             result = await hass.config_entries.flow.async_configure(
@@ -84,7 +84,7 @@ async def test_successful_config_flow(hass: HomeAssistant, bypass_api_fixture):
 async def test_invalid_code(hass: HomeAssistant, bypass_api_fixture):
     """Test invalid verification code."""
     with patch(
-            "custom_components.roborock.async_setup_entry", return_value=True
+            "custom_components.roborock_deebot.async_setup_entry", return_value=True
     ):
         """Test a failed config flow due to incorrect code."""
         result = await hass.config_entries.flow.async_init(
@@ -100,7 +100,7 @@ async def test_invalid_code(hass: HomeAssistant, bypass_api_fixture):
         assert result["step_id"] == "email"
 
         with patch(
-                "custom_components.roborock.config_flow.RoborockApiClient.request_code",
+                "custom_components.roborock_deebot.config_flow.RoborockApiClient.request_code",
                 return_value=None,
         ):
             result = await hass.config_entries.flow.async_configure(
@@ -111,7 +111,7 @@ async def test_invalid_code(hass: HomeAssistant, bypass_api_fixture):
             assert result["step_id"] == "code"
         # Raise exception for invalid code
         with patch(
-                "custom_components.roborock.config_flow.RoborockApiClient.code_login",
+                "custom_components.roborock_deebot.config_flow.RoborockApiClient.code_login",
                 side_effect=Exception("invalid code"),
         ):
             result = await hass.config_entries.flow.async_configure(
@@ -126,7 +126,7 @@ async def test_invalid_code(hass: HomeAssistant, bypass_api_fixture):
 async def test_no_devices(hass: HomeAssistant, bypass_api_fixture):
     """Test no device found."""
     with patch(
-            "custom_components.roborock.async_setup_entry", return_value=True
+            "custom_components.roborock_deebot.async_setup_entry", return_value=True
     ):
         """Test a failed config flow due to no devices on Roborock account."""
         result = await hass.config_entries.flow.async_init(
@@ -142,7 +142,7 @@ async def test_no_devices(hass: HomeAssistant, bypass_api_fixture):
         assert result["step_id"] == "email"
 
         with patch(
-                "custom_components.roborock.config_flow.RoborockApiClient.request_code",
+                "custom_components.roborock_deebot.config_flow.RoborockApiClient.request_code",
                 return_value=None,
         ):
             result = await hass.config_entries.flow.async_configure(
@@ -153,7 +153,7 @@ async def test_no_devices(hass: HomeAssistant, bypass_api_fixture):
             assert result["step_id"] == "code"
         # Return None from code_login (no devices)
         with patch(
-                "custom_components.roborock.config_flow.RoborockApiClient.code_login",
+                "custom_components.roborock_deebot.config_flow.RoborockApiClient.code_login",
                 return_value=None,
         ):
             result = await hass.config_entries.flow.async_configure(
@@ -168,7 +168,7 @@ async def test_no_devices(hass: HomeAssistant, bypass_api_fixture):
 async def test_unknown_user(hass: HomeAssistant, bypass_api_fixture):
     """Test a failed config flow due to credential validation failure."""
     with patch(
-            "custom_components.roborock.async_setup_entry", return_value=True
+            "custom_components.roborock_deebot.async_setup_entry", return_value=True
     ):
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
@@ -183,7 +183,7 @@ async def test_unknown_user(hass: HomeAssistant, bypass_api_fixture):
         assert result["step_id"] == "email"
 
         with patch(
-                "custom_components.roborock.config_flow.RoborockApiClient.request_code",
+                "custom_components.roborock_deebot.config_flow.RoborockApiClient.request_code",
                 side_effect=Exception("unknown user"),
         ):
             result = await hass.config_entries.flow.async_configure(
@@ -198,7 +198,7 @@ async def test_unknown_user(hass: HomeAssistant, bypass_api_fixture):
 async def test_camera_options_flow(hass: HomeAssistant, bypass_api_fixture):
     """Test options flow."""
     with patch(
-            "custom_components.roborock.async_setup_entry", return_value=True
+            "custom_components.roborock_deebot.async_setup_entry", return_value=True
     ):
         # Create a new MockConfigEntry and add to HASS (we're bypassing config
         # flow entirely)
@@ -268,7 +268,7 @@ async def test_camera_options_flow(hass: HomeAssistant, bypass_api_fixture):
 async def test_vacuum_options_flow(hass: HomeAssistant, bypass_api_fixture):
     """Test options flow."""
     with patch(
-            "custom_components.roborock.async_setup_entry", return_value=True
+            "custom_components.roborock_deebot.async_setup_entry", return_value=True
     ):
         # Create a new MockConfigEntry and add to HASS (we're bypassing config
         # flow entirely)
@@ -319,7 +319,7 @@ async def test_vacuum_options_flow(hass: HomeAssistant, bypass_api_fixture):
 async def test_vacuum_options_flow_persistence(hass: HomeAssistant, bypass_api_fixture):
     """Test options flow."""
     with patch(
-            "custom_components.roborock.async_setup_entry", return_value=True
+            "custom_components.roborock_deebot.async_setup_entry", return_value=True
     ):
         # Create a new MockConfigEntry and add to HASS (we're bypassing config
         # flow entirely)

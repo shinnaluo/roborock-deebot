@@ -7,6 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from roborock import RoborockException
+from roborock.exceptions import RoborockInvalidCredentials
 from roborock.web_api import RoborockApiClient
 from roborock.version_1_apis import RoborockMqttClientV1 as RoborockMqttClient
 from roborock.version_1_apis import RoborockLocalClientV1 as RoborockLocalClient
@@ -21,7 +22,11 @@ from homeassistant.util import slugify
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryError,
+    ConfigEntryNotReady,
+)
 from .const import (
     CONF_CLOUD_INTEGRATION,
     CONF_HOME_DATA,
@@ -69,6 +74,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
         if home_data is None:
             raise ConfigEntryError("Missing home data. Could not found it in cache")
+    except RoborockInvalidCredentials as e:
+        # The token was rejected: fall back to cached home data would only keep
+        # running on stale data, so hand over to the reauth flow instead.
+        raise ConfigEntryAuthFailed(
+            "Roborock account token is no longer valid"
+        ) from e
     except Exception as e:
         conf_home_data = data.get("home_data")
         home_data = HomeData.from_dict(conf_home_data) if conf_home_data else None

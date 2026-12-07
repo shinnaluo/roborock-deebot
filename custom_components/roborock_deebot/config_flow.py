@@ -76,10 +76,50 @@ class RoborockFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     #             self._abort_if_unique_id_configured(updates=data)
     #     return await self.async_step_user()
 
-    async def async_step_reauth(self, _user_input: dict[str, Any]) -> FlowResult:
-        """Handle a reauth flow."""
-        await self.hass.config_entries.async_remove(self.context["entry_id"])
-        return await self.async_step_user()
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> FlowResult:
+        """Start a re-authentication without dropping the existing entry."""
+        self.username = entry_data.get(CONF_ENTRY_USERNAME)
+        self._auth_method = CONF_ENTRY_PASSWORD
+        if self.username:
+            self._client = RoborockApiClient(self.username)
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+            self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Refresh the stored token of the existing entry."""
+        entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+        if entry is None or not self.username or self._client is None:
+            return self.async_abort(reason="unknown_entry")
+
+        self._errors.clear()
+        if user_input is not None:
+            pwd = user_input.get(CONF_ENTRY_PASSWORD)
+            if pwd:
+                self.user_data = await self._pass_login(pwd)
+                if self.user_data:
+                    self.hass.config_entries.async_update_entry(
+                        entry,
+                        data={
+                            **entry.data,
+                            CONF_USER_DATA: self.user_data.as_dict(),
+                            CONF_BASE_URL: await self._async_base_url(),
+                        },
+                    )
+                    await self.hass.config_entries.async_reload(entry.entry_id)
+                    return self.async_abort(reason="reauth_successful")
+                self._errors["base"] = "auth"
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_ENTRY_PASSWORD): str,
+                }
+            ),
+            description_placeholders={CONF_ENTRY_USERNAME: self.username},
+            errors=self._errors,
+        )
 
     async def async_step_user(
             self, _user_input: dict[str, Any] | None = None
@@ -141,7 +181,7 @@ class RoborockFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if code:
             self.user_data = await self._code_login(code)
             if self.username and self.user_data:
-                return self._create_entry(self.username, self.user_data)
+                return await self._create_entry(self.username, self.user_data)
             self._errors["base"] = "no_device"
 
         return self.async_show_form(
@@ -170,7 +210,7 @@ class RoborockFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if pwd:
             self.user_data = await self._pass_login(pwd)
             if self.username and self.user_data:
-                return self._create_entry(self.username, self.user_data)
+                return await self._create_entry(self.username, self.user_data)
             self._errors["base"] = "no_device"
 
         return self.async_show_form(
@@ -202,16 +242,31 @@ class RoborockFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             last_step=False,
         )
 
-    def _create_entry(self, username: str, user_data: UserData) -> FlowResult:
+    async def _create_entry(self, username: str, user_data: UserData) -> FlowResult:
         """Finished config flow and create entry."""
         return self.async_create_entry(
             title=username,
             data={
                 CONF_ENTRY_USERNAME: username,
                 CONF_USER_DATA: user_data.as_dict(),
-                CONF_BASE_URL: self._client.base_url,
+                CONF_BASE_URL: await self._async_base_url(),
             },
         )
+
+    async def _async_base_url(self) -> str | None:
+        """Resolve the account region url.
+
+        ``RoborockApiClient.base_url`` is an async property in python-roborock
+        2.x, so it has to be awaited: storing the bare property would put a
+        coroutine object into the config entry and break saving it.
+        """
+        if self._client is None:
+            return None
+        try:
+            return await self._client.base_url
+        except Exception:  # pylint: disable=broad-except
+            _LOGGER.debug("Unable to resolve the Roborock base url", exc_info=True)
+            return None
 
     async def _request_code(self, username: str) -> RoborockApiClient | None:
         """Return true if credentials is valid."""

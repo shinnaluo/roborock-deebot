@@ -1,9 +1,9 @@
 import logging
 from typing import Tuple
 
-from custom_components.roborock.common.image_handler import ImageHandlerRoborock
-from custom_components.roborock.common.map_data import *
-from custom_components.roborock.common.types import Colors, Drawables, Sizes, Texts
+from custom_components.roborock_deebot.common.image_handler import ImageHandlerRoborock
+from custom_components.roborock_deebot.common.map_data import *
+from custom_components.roborock_deebot.common.types import Colors, Drawables, Sizes, Texts
 
 _LOGGER = logging.getLogger(__name__)
 

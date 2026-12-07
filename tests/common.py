@@ -5,7 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.roborock.const import (
+from custom_components.roborock_deebot.const import (
     CAMERA,
     CONF_BASE_URL,
     CONF_BOTTOM,
@@ -55,11 +55,11 @@ async def setup_platform(
 
     home_data = HOME_DATA_SHARED if include_shared else HOME_DATA
 
-    with patch("custom_components.roborock.PLATFORMS", [platform]), patch(
+    with patch("custom_components.roborock_deebot.PLATFORMS", [platform]), patch(
             "roborock.api.RoborockApiClient.get_home_data",
             return_value=home_data,
     ), patch(
-        "custom_components.roborock.get_local_devices_info",
+        "custom_components.roborock_deebot.get_local_devices_info",
         side_effect=lambda: {
             device.duid: {"ip": "127.0.0.1"}
             for device in home_data.devices + home_data.received_devices

@@ -4,7 +4,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.roborock import VACUUM
+from custom_components.roborock_deebot import VACUUM
 from tests.common import setup_platform
 from tests.mock_data import HOME_DATA
 

@@ -25,6 +25,13 @@
         "data": {
           "password": "Password"
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Roborock account",
+        "description": "The stored token is no longer valid. Enter the password for {username} again; the entry and its entities are kept.",
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -33,7 +40,8 @@
     },
     "abort": {
       "already_configured": "Account is already configured",
-      "already_in_progress": "Account is already being configured"
+      "already_in_progress": "Account is already being configured",
+      "reauth_successful": "Re-authentication successful"
     }
   },
   "options": {
@@ -210,6 +218,9 @@
       },
       "water_shortage": {
         "name": "Water shortage"
+      },
+      "task_active": {
+        "name": "Task active"
       }
     },
     "select": {

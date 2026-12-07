@@ -108,7 +108,7 @@ async def test_vacuum_fan_speeds(hass: HomeAssistant, bypass_api_fixture) -> Non
     for speed in RoborockFanSpeedS7MaxV:
         assert speed.name in fanspeeds
     # Test setting fan speed to "Turbo"
-    with patch("custom_components.roborock.vacuum.RoborockVacuum.send") as mock_send:
+    with patch("custom_components.roborock_deebot.vacuum.RoborockVacuum.send") as mock_send:
         await hass.services.async_call(
             VACUUM_DOMAIN,
             SERVICE_SET_FAN_SPEED,

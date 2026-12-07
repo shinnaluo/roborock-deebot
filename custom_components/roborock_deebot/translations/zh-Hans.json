@@ -25,6 +25,13 @@
         "data": {
           "password": "密码"
         }
+      },
+      "reauth_confirm": {
+        "title": "重新登录石头账号",
+        "description": "账号令牌已失效。请重新输入石头账号（{username}）的密码，配置和实体都会保留。",
+        "data": {
+          "password": "密码"
+        }
       }
     },
     "error": {
@@ -33,7 +40,8 @@
     },
     "abort": {
       "already_configured": "该账号已配置",
-      "already_in_progress": "该账号正在配置中"
+      "already_in_progress": "该账号正在配置中",
+      "reauth_successful": "重新认证成功，正在重新加载集成"
     }
   },
   "options": {
@@ -210,6 +218,9 @@
       },
       "water_shortage": {
         "name": "缺水"
+      },
+      "task_active": {
+        "name": "任务进行中"
       }
     },
     "select": {

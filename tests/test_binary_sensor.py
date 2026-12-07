@@ -6,7 +6,7 @@ from homeassistant.const import ATTR_DEVICE_CLASS, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.roborock.binary_sensor import (
+from custom_components.roborock_deebot.binary_sensor import (
     ATTR_MOP_ATTACHED,
     ATTR_WATER_BOX_ATTACHED,
     ATTR_WATER_SHORTAGE,

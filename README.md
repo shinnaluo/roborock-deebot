@@ -17,11 +17,29 @@ Roborock Deebot 是一个面向 Home Assistant 的石头（Roborock）扫地机�
 | `humbertogontijo/homeassistant-roborock` | 已归档（2025-03） | 功能最完整、用户最多，但作者已停止维护，README 建议转官方内置集成 |
 | `blka/homeassistant-roborock` | 活跃（仅 1 次提交） | 上面仓库的补丁分支，只加了新版库的兼容修复，本质仍是 2023 年的代码 |
 | `xiamy-summer/ha-ecovacs-deebot` | 活跃 | 科沃斯 Deebot 的集成，品牌不同，但基站动作按钮、中文翻译等设计值得借鉴 |
+| `kaattz/roborock_plus` | 活跃（0.12.x） | 基于官方内置集成演化，工程质量很高，但重心是电动门协同这类专属场景，且锁定 `python-roborock` 7.x |
 
 结论：**功能面以 humbertogontijo 版为最佳，但要能用、能长期跑，必须在它的补丁分支上继续往前走** ——
 这就是 `roborock-deebot` 的起点（fork 自 `blka/homeassistant-roborock`，保留完整历史与 MIT 许可）。
 
-## 与上游的差异（1.1.0）
+## 与上游的差异（1.2.0）
+
+**架构：domain 改为 `roborock_deebot`，可与官方集成并存**
+
+上游使用的 domain 是 `roborock`，与 HA 内置的官方石头集成同名，装上去会互相顶掉，两边都别想正常用。
+1.2.0 把 domain（连同目录、日志器、服务名前缀）改为 `roborock_deebot`：
+
+- 官方 `roborock` 集成与本集成**可以同时安装**，官方管新机型，本集成管需要额外能力的设备。
+- 服务名随之变化：`roborock.vacuum_clean_segment_by_name` → `roborock_deebot.vacuum_clean_segment_by_name`。
+- 实体 ID 不受影响（`vacuum.xxx` 前缀由平台决定，与集成 domain 无关）。
+- 若你从 1.1.0 装过：先删除旧集成，再按新域名添加一次（配置条目不会自动迁移）。
+
+**认证：token 失效走 reauth，不再删库重建**
+
+上游的 `async_step_reauth` 会把整个 config entry **删掉**再重新引导一遍，等于每次令牌过期都要重配、
+实体全丢。现在改为标准做法：保留 entry，只输入一次密码刷新 `user_data` 与 `base_url`，然后自动重载。
+云端返回 `RoborockInvalidCredentials`（token 失效）时，setup 直接抛 `ConfigEntryAuthFailed`，
+HA 会自动弹出「重新认证」提示，而不是拿着过期缓存继续跑。
 
 **依赖与兼容性**
 
@@ -32,17 +50,23 @@ Roborock Deebot 是一个面向 Home Assistant 的石头（Roborock）扫地机�
 
 **新能力（借鉴同类集成）**
 
+- **`任务进行中` 二值传感器**（`binary_sensor.<机器人>_task_active`）：`vacuum.state` 分不清「暂停/中途回充」
+  和「已经干完了」，这个传感器补上这层语义——暂停、回充、回程都算 `on`，真正结束才 `off`。
+  自动化的触发条件应该用它，而不是 `vacuum.state`。语义参考 `kaattz/roborock_plus`。
 - **诊断下载**（设置 → 设备与服务 → 集成 → 下载诊断信息）：输出设备 props、房间映射、地图列表与刷新状态，账号/密码/令牌自动脱敏。参照官方 core 集成的 diagnostics 实现。
 - **简体中文翻译**：全部实体名、运行状态、故障码、风扇/水量档位、配置与选项流程中文化。
 - **基站动作按钮**：`清洗拖布`、`集尘`，按 `dock_type` 自动判断是否创建（无基站/不支持该动作的机型不会出现空按钮）。思路来自 `ha-ecovacs-deebot` 的基站动作按钮。
-- **按房间名清扫服务** `roborock.vacuum_clean_segment_by_name`：直接用 App 里的房间名（如 `客厅`、`厨房`）下发选区清扫，无需记 segment id。
+- **按房间名清扫服务** `roborock_deebot.vacuum_clean_segment_by_name`：直接用 App 里的房间名（如 `客厅`、`厨房`）下发选区清扫，无需记 segment id。
 - **刷新间隔可配置**：通用设置里 10–600 秒可选，默认 30 秒。
+- **集成图标**：`brand/` 目录自带图标，HA 设置页与 HACS 里显示石头 logo。
 
 **修复的 Bug**
 
 - 设备不可达时，原代码把 `devices[device_id]` 置为 `None`，之后各平台初始化会 `TypeError` 崩溃 → 改为移除该设备并记录日志。
 - 推送更新（MQTT 回调）后 `coordinator.data` 被错误地赋成 `props`，导致所有读取 `coordinator.data.props` 的实体报错 → 恢复为 `RoborockHassDeviceInfo`。
 - 云端/本地超时只捕获 `RoborockException`，`asyncio.TimeoutError` 会变成未处理异常 → 统一转成 `UpdateFailed`，实体正常变为不可用。
+- `base_url` 在 python-roborock 2.x 是 async property，旧代码直接把它塞进 config entry，存进去的是 coroutine 对象（不可序列化）→ 改为 `await` 后再存。
+- 多台设备时，只要有一台不是带拖布机型，二值传感器平台会直接 `return`，导致其余设备的实体全部不创建 → 改为 `continue`。
 
 ## 支持的实体
 
@@ -51,7 +75,7 @@ Roborock Deebot 是一个面向 Home Assistant 的石头（Roborock）扫地机�
 | vacuum | 启动 / 暂停 / 停止 / 回充 / 定点清扫 / 定位 / 风扇档位 / 状态 / 电量 |
 | camera | 实时地图（房间、路径、禁区、障碍物、拖布路径等图层） |
 | sensor | 电量、当前/上次/累计清扫时长与面积、清扫次数、集尘次数、耗材剩余、当前房间、当前地图、清扫进度、基站状态、拖布烘干剩余时间、故障码 |
-| binary_sensor | 拖布已安装、水箱已安装、缺水 |
+| binary_sensor | 任务进行中、拖布已安装、水箱已安装、缺水 |
 | select | 清扫路线（快速/标准/深度）、拖布水量 |
 | number | 音量 |
 | switch | 童锁、状态指示灯、勿扰、谷电充电 |
@@ -62,7 +86,7 @@ Roborock Deebot 是一个面向 Home Assistant 的石头（Roborock）扫地机�
 
 1. HACS → 集成 → 右上角菜单 → 自定义存储库，添加 `https://github.com/shinnaluo/roborock-deebot`，类别选「集成」。
 2. 搜索 `Roborock Deebot` 安装，重启 Home Assistant。
-3. 设置 → 设备与服务 → 添加集成 → 搜索 `Roborock`（domain 仍是 `roborock`，可直接覆盖升级原有自定义组件）。
+3. 设置 → 设备与服务 → 添加集成 → 搜索 `Roborock Deebot`（domain 为 `roborock_deebot`，与官方 `Roborock` 集成互不冲突）。
 4. 输入石头 App 的邮箱，选择验证码或密码登录。
 
 网络要求（本地模式）：HA 能收到 58866 端口的设备广播，并能访问设备的 58867 端口；不满足时在选项里打开「使用云端模式」。
@@ -70,7 +94,7 @@ Roborock Deebot 是一个面向 Home Assistant 的石头（Roborock）扫地机�
 ## 服务示例
 
 ```yaml
-service: roborock.vacuum_clean_segment_by_name
+service: roborock_deebot.vacuum_clean_segment_by_name
 target:
   entity_id: vacuum.roborock_s7
 data:
@@ -81,25 +105,42 @@ data:
 ```
 
 其他可用服务：`vacuum_clean_segment`、`vacuum_clean_zone`、`vacuum_goto`、`vacuum_load_multi_map`、
-`vacuum_remote_control_start/stop/move/move_step`。
+`vacuum_remote_control_start/stop/move/move_step`，全部挂在 `roborock_deebot.` 前缀下。
 
 ## 与官方内置集成的关系
 
 Home Assistant 内置的 `roborock` 集成由原班维护者继续开发，日常使用优先推荐它。本项目面向需要
-自定义组件形态的场景：更细的地图图层配置、额外的选区/遥控服务、按房间名清扫、可调刷新间隔，
-以及愿意自己改代码的用户。
+自定义组件形态的场景：更细的地图图层配置、额外的选区/遥控服务、按房间名清扫、`task_active` 语义、
+可调刷新间隔，以及愿意自己改代码的用户。两者 domain 不同，可以同时安装。
+
+## 开发与测试
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+只需一个装了 `homeassistant` 与 `python-roborock` 的环境即可跑纯逻辑测试（不需要完整 HA 测试桩）：
+
+```bash
+pytest tests/test_task_state.py tests/test_room_names.py
+```
+
+`task_state.py` 与 `room_names.py` 刻意不依赖设备对象，规则（暂停算不算任务、房间名写错怎么办）
+都在这里集中定义并被单测覆盖——这两块出错的代价是自动化误触发，光靠读日志发现不了。
 
 ## Roadmap
 
 - 跟随 `python-roborock` 8.x/最新主线重构客户端层（当前锁定 2.x 末版以保持稳定）。
 - 地图相机支持按房间着色与自定义图层开关的前端化配置。
 - 繁体中文（zh-Hant）翻译。
+- 暂停后恢复原任务的命令细分（`app_resume` 与分类型 resume 的兜底顺序，参考 `roborock_plus`）。
 
 ## 致谢
 
 - [humbertogontijo](https://github.com/humbertogontijo) —— 原始集成与 `python-roborock`
 - [blka](https://github.com/blka) —— 兼容性补丁分支
 - [xiamy-summer/ha-ecovacs-deebot](https://github.com/xiamy-summer/ha-ecovacs-deebot) —— 基站按钮与中文翻译的参考
+- [kaattz/roborock_plus](https://github.com/kaattz/roborock_plus) —— `task_active` 语义与「domain 避让官方集成」的做法
 - [rovo89](https://gist.github.com/rovo89/dff47ed19fca0dfdda77503e66c2b7c7)、[PiotrMachowski](https://github.com/PiotrMachowski/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor) —— 协议与地图解析
 
 ## License
@@ -111,9 +152,13 @@ MIT，与原项目一致。
 ## English summary
 
 A maintained fork of `humbertogontijo/homeassistant-roborock` for Roborock vacuums in Home Assistant.
-Compared with upstream it ships: python-roborock 2.61.0 (fixes future-id collisions and 4 s timeouts),
-diagnostics support with redacted credentials, Simplified Chinese translations, dock action buttons
-(wash mop / empty dustbin, gated by `dock_type`), a `vacuum_clean_segment_by_name` service that cleans
-rooms by the names used in the Roborock app, a configurable polling interval (10–600 s), and fixes for
-three long-standing bugs (unreachable devices crashing platform setup, `coordinator.data` being replaced
-by `props` after push updates, and unhandled `asyncio.TimeoutError`).
+Compared with upstream it ships: the domain is renamed to `roborock_deebot` so it can coexist with the
+built-in `roborock` integration, a proper re-authentication flow that keeps the config entry (upstream
+deleted it), `python-roborock` 2.61.0 (fixes future-id collisions and 4 s timeouts), a `task_active`
+binary sensor that tells a paused/recharging robot apart from a finished one, diagnostics support with
+redacted credentials, Simplified Chinese translations, dock action buttons (wash mop / empty dustbin,
+gated by `dock_type`), a `vacuum_clean_segment_by_name` service that cleans rooms by the names used in
+the Roborock app, a configurable polling interval (10–600 s), unit tests for the logic that automation
+conditions depend on, and fixes for the long-standing bugs (unreachable devices crashing platform setup,
+`coordinator.data` being replaced by `props` after push updates, unhandled `asyncio.TimeoutError`,
+a coroutine being stored as `base_url`, and non-mop models aborting binary sensor setup for everyone).

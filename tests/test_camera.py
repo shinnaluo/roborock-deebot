@@ -4,7 +4,7 @@ from homeassistant.const import STATE_IDLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.roborock.const import CAMERA
+from custom_components.roborock_deebot.const import CAMERA
 from .common import setup_platform
 from .mock_data import HOME_DATA
 

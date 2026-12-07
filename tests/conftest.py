@@ -5,13 +5,22 @@ import pytest
 
 from .mock_data import PROP
 
+try:  # dev-only dependency: pure unit tests must still run without it
+    from pytest_homeassistant_custom_component.plugins import (
+        enable_custom_integrations,  # noqa: F401
+    )
+except ImportError:  # pragma: no cover
+    enable_custom_integrations = None
+
 
 # This fixture enables loading custom integrations in all tests.
 # Remove to enable selective use of this fixture
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Enable custom integration loading."""
-    yield
+if enable_custom_integrations is not None:
+
+    @pytest.fixture(autouse=True)
+    def auto_enable_custom_integrations(enable_custom_integrations):
+        """Enable custom integration loading."""
+        yield
 
 
 @pytest.fixture(name="bypass_api_fixture")
