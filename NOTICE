@@ -4,7 +4,11 @@ Copyright (c) 2026 shinnaluo
 This product includes software developed at the Home Assistant project
 (https://www.home-assistant.io/), specifically the roborock integration
 from https://github.com/home-assistant/core, licensed under the Apache
-License, Version 2.0 (see LICENSE-APACHE).
+License, Version 2.0 (see LICENSE).
+
+The whole repository is distributed under the Apache License 2.0: the upstream
+baseline and this fork's own additions use the same license, so there is no
+mixed-license boundary to track.
 
 Earlier versions (1.x) were derived from blka/homeassistant-roborock
 (MIT License); that history remains in the git log.

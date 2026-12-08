@@ -53,6 +53,11 @@
         "default": "mdi:volume-source"
       }
     },
+    "select": {
+      "cleaning_cycles": {
+        "default": "mdi:counter"
+      }
+    },
     "sensor": {
       "brush_remaining": {
         "default": "mdi:brush"

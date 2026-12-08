@@ -39,3 +39,9 @@ def poll_policy():
 def task_state():
     """Return the task state module."""
     return _load_pure_module("task_state")
+
+
+@pytest.fixture(scope="session")
+def activity():
+    """Return the vacuum activity mapping module."""
+    return _load_pure_module("activity")

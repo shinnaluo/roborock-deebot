@@ -28,6 +28,7 @@ from homeassistant.exceptions import (
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .activity import STATE_NAME_TO_ACTIVITY
 from .const import DOMAIN
 from .coordinator import (
     RoborockB01Q7UpdateCoordinator,
@@ -44,32 +45,12 @@ from .entity import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# The table lives in `activity.py` as plain data so it can be tested without
+# Home Assistant. Building it here keeps the enum lookup allocation-free.
 STATE_CODE_TO_STATE = {
-    RoborockStateCode.starting: VacuumActivity.IDLE,  # "Starting"
-    RoborockStateCode.attaching_the_mop: VacuumActivity.DOCKED,
-    RoborockStateCode.charger_disconnected: VacuumActivity.IDLE,
-    RoborockStateCode.idle: VacuumActivity.IDLE,  # "Idle"
-    RoborockStateCode.remote_control_active: VacuumActivity.CLEANING,
-    RoborockStateCode.cleaning: VacuumActivity.CLEANING,  # "Cleaning"
-    RoborockStateCode.detaching_the_mop: VacuumActivity.DOCKED,
-    RoborockStateCode.returning_home: VacuumActivity.RETURNING,  # "Returning home"
-    RoborockStateCode.manual_mode: VacuumActivity.CLEANING,  # "Manual mode"
-    RoborockStateCode.charging: VacuumActivity.DOCKED,  # "Charging"
-    RoborockStateCode.charging_problem: VacuumActivity.ERROR,  # "Charging problem"
-    RoborockStateCode.paused: VacuumActivity.PAUSED,  # "Paused"
-    RoborockStateCode.spot_cleaning: VacuumActivity.CLEANING,  # "Spot cleaning"
-    RoborockStateCode.error: VacuumActivity.ERROR,  # "Error"
-    RoborockStateCode.shutting_down: VacuumActivity.IDLE,  # "Shutting down"
-    RoborockStateCode.updating: VacuumActivity.DOCKED,  # "Updating"
-    RoborockStateCode.docking: VacuumActivity.RETURNING,  # "Docking"
-    RoborockStateCode.going_to_target: VacuumActivity.CLEANING,  # "Going to target"
-    RoborockStateCode.zoned_cleaning: VacuumActivity.CLEANING,  # "Zoned cleaning"
-    RoborockStateCode.segment_cleaning: VacuumActivity.CLEANING,  # "Segment cleaning"
-    RoborockStateCode.emptying_the_bin: VacuumActivity.DOCKED,
-    RoborockStateCode.washing_the_mop: VacuumActivity.DOCKED,
-    RoborockStateCode.going_to_wash_the_mop: VacuumActivity.RETURNING,
-    RoborockStateCode.charging_complete: VacuumActivity.DOCKED,  # "Charging complete"
-    RoborockStateCode.device_offline: VacuumActivity.ERROR,  # "Device offline"
+    code: VacuumActivity(STATE_NAME_TO_ACTIVITY[code.name])
+    for code in RoborockStateCode
+    if code.name in STATE_NAME_TO_ACTIVITY
 }
 
 Q7_STATE_CODE_TO_STATE = {
@@ -569,7 +550,7 @@ class RoborockQ7Vacuum(RoborockCoordinatedEntityB01Q7, StateVacuumEntity):
         for raw_key, raw_value in raw_room_names.items():
             try:
                 room_id = int(raw_key)
-            except TypeError, ValueError, OverflowError:
+            except (TypeError, ValueError, OverflowError):
                 _LOGGER.error("Skipping invalid room id %r in room_names data", raw_key)
                 continue
             if not isinstance(raw_value, str):

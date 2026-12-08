@@ -86,11 +86,20 @@
       }
     },
     "button": {
+      "empty_dustbin": {
+        "name": "清空尘盒"
+      },
       "pause": {
         "name": "暂停"
       },
       "reset_air_filter_consumable": {
         "name": "重置空气滤芯耗材"
+      },
+      "reset_dock_cleaning_brush_consumable": {
+        "name": "重置清洗刷耗材"
+      },
+      "reset_dock_strainer_consumable": {
+        "name": "重置过滤器耗材"
       },
       "reset_main_brush_consumable": {
         "name": "重置主刷耗材"
@@ -100,6 +109,12 @@
       },
       "reset_side_brush_consumable": {
         "name": "重置边刷耗材"
+      },
+      "resolve_dock_error": {
+        "name": "解除基站故障"
+      },
+      "shutdown": {
+        "name": "关机"
       },
       "start": {
         "name": "启动"
@@ -111,6 +126,13 @@
       }
     },
     "select": {
+      "cleaning_cycles": {
+        "name": "清洁次数",
+        "state": {
+          "one": "1 次",
+          "two": "2 次"
+        }
+      },
       "cleaning_mode": {
         "name": "清扫模式",
         "state": {
@@ -342,6 +364,9 @@
           "water_empty": "水空了"
         }
       },
+      "filter_life": {
+        "name": "滤网已使用时间"
+      },
       "filter_time_left": {
         "name": "滤网剩余时间"
       },
@@ -350,6 +375,9 @@
       },
       "last_clean_start": {
         "name": "上次清扫开始"
+      },
+      "main_brush_life": {
+        "name": "主刷已使用时间"
       },
       "main_brush_time_left": {
         "name": "主刷剩余时间"
@@ -376,8 +404,14 @@
           "waiting_for_orders": "等待指派"
         }
       },
+      "sensor_life": {
+        "name": "传感器已使用时间"
+      },
       "sensor_time_left": {
         "name": "传感器剩余时间"
+      },
+      "side_brush_life": {
+        "name": "边刷已使用时间"
       },
       "side_brush_time_left": {
         "name": "边刷剩余时间"
@@ -387,10 +421,13 @@
         "state": {
           "air_drying_stopping": "空气干燥停止",
           "attaching_the_mop": "安装拖把",
+          "back_to_dock_washing_duster": "返回基站洗拖布",
           "charger_disconnected": "充电器已断开",
           "charging": "充电中",
           "charging_complete": "充电完成",
           "charging_problem": "充电问题",
+          "clean_mop_cleaning": "清洗拖布",
+          "clean_mop_mopping": "拖地中",
           "cleaning": "正在清扫",
           "detaching_the_mop": "拆卸拖把",
           "device_offline": "设备离线",
@@ -401,21 +438,30 @@
           "going_to_target": "转去目标",
           "going_to_wash_the_mop": "转去清洗拖把",
           "idle": "空闲",
+          "in_call": "通话中",
           "locked": "已锁定",
           "manual_mode": "手动模式",
           "mapping": "映射",
+          "patrol": "巡逻中",
           "paused": "已暂停",
           "remote_control_active": "遥控激活",
           "returning_home": "返回充电",
+          "robot_status_mopping": "拖地中",
+          "segment_clean_mop_cleaning": "清洗拖布",
+          "segment_clean_mop_mopping": "分区拖地",
           "segment_cleaning": "分段清扫",
+          "segment_mopping": "分区拖地",
           "shutting_down": "正在关机",
           "spot_cleaning": "局部清扫",
           "starting": "启动中",
           "unknown": "未知",
           "updating": "更新中",
-          "waiting_to_charge": "等待充电",
           "washing_the_mop": "清洗拖布",
-          "zoned_cleaning": "区域清扫"
+          "washing_the_mop_2": "清洗拖布",
+          "zoned_clean_mop_cleaning": "清洗拖布",
+          "zoned_clean_mop_mopping": "划区拖地",
+          "zoned_cleaning": "区域清扫",
+          "zoned_mopping": "划区拖地"
         }
       },
       "strainer_time_left": {
@@ -528,11 +574,26 @@
       }
     },
     "switch": {
+      "button_light": {
+        "name": "指示灯"
+      },
       "child_lock": {
         "name": "儿童锁"
       },
       "dnd_switch": {
         "name": "勿扰"
+      },
+      "dust_collection": {
+        "name": "集尘"
+      },
+      "dust_emptying": {
+        "name": "自动集尘"
+      },
+      "mop_drying": {
+        "name": "拖布烘干"
+      },
+      "mop_washing": {
+        "name": "拖布清洗"
       },
       "off_peak_switch": {
         "name": "非高峰期充电"
@@ -580,6 +641,11 @@
             }
           }
         }
+      }
+    },
+    "image": {
+      "map": {
+        "name": "地图"
       }
     }
   },

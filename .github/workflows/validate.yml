@@ -11,14 +11,19 @@ on:
     branches:
       - "main"
 
+permissions:
+  contents: read
+
 jobs:
   hassfest: # https://developers.home-assistant.io/blog/2020/04/16/hassfest
     name: "Hassfest Validation"
     runs-on: "ubuntu-latest"
     steps:
         - name: "Checkout the repository"
-          uses: "actions/checkout@v3.5.3"
+          uses: "actions/checkout@v4"
 
+        # hassfest is published from a single branch, so it cannot be pinned to
+        # a version tag; HACS validation is the same for `hacs/action`.
         - name: "Run hassfest validation"
           uses: "home-assistant/actions/hassfest@master"
 
@@ -27,7 +32,7 @@ jobs:
     runs-on: "ubuntu-latest"
     steps:
         - name: "Checkout the repository"
-          uses: "actions/checkout@v3.5.3"
+          uses: "actions/checkout@v4"
 
         - name: "Run HACS validation"
           uses: "hacs/action@main"

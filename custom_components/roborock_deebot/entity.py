@@ -101,7 +101,10 @@ class RoborockCoordinatedEntityV1(
     ) -> dict:
         """Overloads normal send command but refreshes coordinator."""
         res = await super().send(command, params)
-        await self.coordinator.async_refresh()
+        # `async_request_refresh` is debounced by the coordinator, so a burst of
+        # commands (set mode, set fan speed, then start) costs one refresh cycle
+        # instead of one full poll per command.
+        await self.coordinator.async_request_refresh()
         return res
 
 

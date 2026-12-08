@@ -14,8 +14,8 @@
 
 1.3.x 建立在 `blka/homeassistant-roborock` 之上，用的是 `python-roborock` 2.61.0 的旧客户端 API
 （`RoborockClientV1` / `RoborockMqttClient` / `CacheableAttribute`）。这套 API 在上游 v7 里已被整体删除，
-而官方 `roborock` 集成固定在 7.26.1 —— 两份集成装在同一台 HA 上会互相降级库版本。2.0.0 的做法是
-直接站在官方组件上：
+而官方 `roborock` 集成固定在 7.26.1 —— 2.0.0 的做法是直接站在官方组件上，库版本与官方完全一致
+（`python-roborock==7.26.1`、`vacuum-map-parser-roborock==0.1.5`），因此可以和内置集成同时安装。
 
 | 维度 | 1.3.x（旧地基） | 2.0.0（traits 架构） |
 | --- | --- | --- |
@@ -54,6 +54,26 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 - **单测不再需要装 Home Assistant**：`conftest.py` 直接按文件加载纯逻辑模块，CI 的 tests job 只装 pytest 也能跑；
   新增 `poll_policy` 11 项断言与 `packaging` 校验（manifest 字段、翻译键一致性、真空状态键前缀）。
 
+## 2.0.2：修掉审计出来的问题
+
+2.0.1 之后对着官方组件做了一次逐行审计，发现的问题按严重程度修完：
+
+| 级别 | 问题 | 处理 |
+| --- | --- | --- |
+| 致命 | `vacuum.py` 里 `except TypeError, ValueError, OverflowError:` 是 Python 2 写法，整个文件无法编译，真空平台加载不起来 | 改成括号元组；这类错误本地 `py_compile` 已加入检查 |
+| 功能 | 状态表只覆盖 23/43 个状态码，6301–6310 的拖地状态、`washing_the_mop_2`、`patrol`、`locked` 等全部没有映射，拖地时 `vacuum.state` 显示 unknown | 状态表迁到 `activity.py`（纯数据，可单测），覆盖除 `unknown` 外的 42 个状态码 |
+| 功能 | `task_active` 同样漏掉整组拖地状态与 `docking`，一次拖地全程读成「无任务」 | 补齐 13 个中间态，并把 `in_cleaning=4`（建图中）也算作进行中 |
+| 功能 | `status` 诊断传感器用 `display_name`（`washing_the_mop_2` 被折成 `washing_the_mop`），与 `options` 不一致；翻译表里 8 个死键、13 个缺键 | 改用枚举名，翻译表与枚举对齐（含 6301–6310） |
+| 体验 | 地图实体 `unique_id` 用地图名，App 里改一次名就多一个实体 | 改用 map flag，并在建实体前把旧 id 迁移过去 |
+| 体验 | 每条命令都 `async_refresh()`，连发三条命令 = 三轮全量轮询 | 换成防抖的 `async_request_refresh()` |
+| 中文 | `zh-Hans` 缺 16 个实体名（集尘、洗布、烘干、耗材寿命、地图、清洁次数等） | 全部补齐，中文界面不再中英混排 |
+| 元数据 | 根 `LICENSE` 是 GPL-3.0，`LICENSE-APACHE` 是 Apache-2.0，README 与 `package.yaml` 说 MIT | 统一为 **Apache-2.0**（与上游同许可），删掉重复的 `LICENSE-APACHE` |
+| 元数据 | 上游残留的 `package.yaml`、`project.inlang.json`（只列 12 种语言） | 删除 |
+| 元数据 | `requirements-dev.txt` 装了 `pytest-homeassistant-custom-component`，现有测试并不用 | 移除 |
+| 元数据 | manifest 缺 `connectivity` | 补上 `cloud` / `network` |
+| CI | 分支从未跑过 CI，三个 Release 都没有 zip 产物；`release.yml` 会把 tag 名原样写进 version | 已启用 Actions；工作流去掉 `v` 前缀并校验 semver，失败即报错 |
+| 文档 | README 写「与官方库版本不同会互相覆盖」，实际两边都是 7.26.1 | 改正为「今天同版可共存，等官方升级库才会冲突」 |
+
 ## 保留的自有增量
 
 换地基不等于放弃之前做的东西，下面这些是官方组件没有、继续保留的：
@@ -86,10 +106,13 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 ## 已知限制
 
 - **只在这一个 P30 Pro 上验证过**（并且真机验证仍在进行中）。B01/A01 的代码来自官方，未经本地实测。
-- **与官方 `roborock` 集成不要同时启用**：两者的库版本不同（7.26.1 vs 官方锁定版本），会互相覆盖；
-  domain 层面能共存，但库层面不能。
+- **与官方 `roborock` 集成可以共存**：两边锁定同一套库（`python-roborock==7.26.1`、
+  `vacuum-map-parser-roborock==0.1.5`），今天装在同一台 HA 上互不影响。只有官方将来升级这两个库时，
+  先装的一方才会被覆盖，届时本项目会跟版；README 旧版本里「库版本不同会互相覆盖」的说法是错的。
 - 官方组件把地图做成了 `image` 实体而不是 `camera`，老自动化里引用 `camera.*` 的地方需要改。
 - 洗地机（Dyad）、洗衣机（Zeo）的实体只做了编译期校验，没有设备可测。
+- `.devcontainer` 用的 `ghcr.io/ludeeus/devcontainer/integration:stable` 镜像里的 HA 版本可能低于
+  2026.12，本集成在该容器里会加载失败；开发时请用 2026.12 以上的环境。
 
 ## 与官方集成的关系
 
@@ -100,14 +123,16 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 
 ## Roadmap
 
-- 真机验证 P30 Pro 的 `task_active`、地图图层、烘干/集尘实体，按诊断文件校准；
-- 把官方组件的实体级测试搬进来（需要 `pytest-homeassistant-custom-component` 与 fixtures）；
+- 真机验证 P30 Pro 的 `task_active`、地图图层、烘干/集尘实体，按诊断文件校准；拖地状态表已按 43 个
+  状态码补全，但真机上的实际上报仍需装机后核对；
+- 把官方组件的实体级测试搬进来（需要单独安装 `pytest-homeassistant-custom-component` 与 fixtures，
+  默认的开发依赖里不再强制它）；
 - 上游跟版：官方每次升级 `python-roborock` 时同步一次，不再自己写协议兼容层。
 
 ## 致谢与许可
 
-- 基线代码来自 Home Assistant 官方 `roborock` 集成，© Home Assistant 项目贡献者，Apache License 2.0，
-  许可见 [`LICENSE-APACHE`](LICENSE-APACHE)。
+- 基线代码来自 Home Assistant 官方 `roborock` 集成，© Home Assistant 项目贡献者，Apache License 2.0。
 - 1.x 阶段的基座来自 `blka/homeassistant-roborock`（MIT），历史与思路保留在 git log 与 1.3.x 分支上。
 - 协议实现来自 [`Python-roborock/python-roborock`](https://github.com/Python-roborock/python-roborock)。
-- 本项目自身的新增代码以 MIT 许可发布，见 [`LICENSE`](LICENSE)。
+- 本仓库整体（上游基线 + 本项目新增代码）统一以 Apache License 2.0 发布，见 [`LICENSE`](LICENSE)；
+  上游署名见 [`NOTICE`](NOTICE)。

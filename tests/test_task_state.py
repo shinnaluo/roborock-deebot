@@ -67,6 +67,29 @@ def test_missing_status_is_idle(task_state):
     assert not task_state.task_is_active(state=None, in_cleaning=None, in_returning=None)
 
 
+def test_mopping_is_active(task_state):
+    """A mopping job is still a job, even without an in_cleaning value."""
+    assert task_state.task_is_active(state="robot_status_mopping", in_cleaning=1)
+    assert task_state.task_is_active(state="segment_mopping", in_cleaning=None)
+
+
+def test_mopping_sub_states_are_active(task_state):
+    """Mop washing and the drive back to the dock belong to the same job."""
+    for name in (
+        "clean_mop_cleaning",
+        "segment_clean_mop_cleaning",
+        "zoned_clean_mop_mopping",
+        "back_to_dock_washing_duster",
+        "docking",
+    ):
+        assert task_state.task_is_active(state=name, in_cleaning=None), name
+
+
+def test_building_a_map_is_active(task_state):
+    """`in_cleaning == 4` is the map building task `async_start` can resume."""
+    assert task_state.task_is_active(state="mapping", in_cleaning=4)
+
+
 def test_active_states_are_disjoint_from_idle_states(task_state):
     """Guard the table: idle states must never be listed as active."""
     idle_states = {

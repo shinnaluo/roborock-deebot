@@ -199,7 +199,12 @@ SENSOR_DESCRIPTIONS = [
         key="status",
         device_class=SensorDeviceClass.ENUM,
         translation_key="status",
-        value_fn=lambda data: data.status.state_name,
+        # `state_name` is the display name, which folds `washing_the_mop_2` into
+        # `washing_the_mop` and no longer matches the `options` below. Use the
+        # enum member name so the option list and the translation keys agree.
+        value_fn=lambda data: (
+            data.status.state.name if data.status.state is not None else None
+        ),
         entity_category=EntityCategory.DIAGNOSTIC,
         options=RoborockStateCode.keys(),
     ),

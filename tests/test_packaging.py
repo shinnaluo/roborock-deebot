@@ -23,6 +23,7 @@ KNOWN_MANIFEST_KEYS = {
     "name",
     "codeowners",
     "config_flow",
+    "connectivity",
     "dependencies",
     "after_dependencies",
     "documentation",
@@ -113,3 +114,47 @@ def test_chinese_translation_covers_entities_we_add():
     zh_hans = json.loads((TRANSLATIONS / "zh-Hans.json").read_text(encoding="utf-8"))
     assert "task_active" in zh_hans["entity"]["binary_sensor"]
     assert "legacy_entry" in zh_hans["exceptions"]
+
+
+def test_status_translation_covers_every_status_code(activity):
+    """The status table must follow the library instead of lagging behind it.
+
+    The 6301-6310 mopping states were missing, so a mopping robot showed the
+    raw enum name in the diagnostic sensor.
+    """
+    source = json.loads((INTEGRATION / "strings.json").read_text(encoding="utf-8"))
+    states = set(source["entity"]["sensor"]["status"]["state"])
+    assert states == activity.KNOWN_STATE_NAMES
+
+
+def test_chinese_translation_covers_every_entity():
+    """A missing name is shown in English, which reads as a half translated UI."""
+    english = json.loads((TRANSLATIONS / "en.json").read_text(encoding="utf-8"))
+    chinese = json.loads((TRANSLATIONS / "zh-Hans.json").read_text(encoding="utf-8"))
+    for platform, strings in english["entity"].items():
+        missing = set(strings) - set(chinese["entity"].get(platform, {}))
+        assert not missing, f"{platform}: {sorted(missing)}"
+
+
+def test_license_is_single_and_apache():
+    """GPL-3.0, Apache-2.0 and an MIT claim used to coexist in one repo."""
+    license_text = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert "Apache License" in license_text
+    assert not (REPO_ROOT / "LICENSE-APACHE").exists()
+
+
+def test_component_modules_compile():
+    """2.0.1 shipped `except TypeError, ValueError, OverflowError:`.
+
+    Home Assistant imports each platform lazily, so a syntax error in one file
+    does not fail the config entry: the platform just never loads and the
+    entities silently disappear.
+    """
+    for path in sorted(INTEGRATION.glob("*.py")):
+        compile(path.read_text(encoding="utf-8"), str(path), "exec")
+
+
+def test_upstream_metadata_leftovers_are_gone():
+    """`package.yaml` and `project.inlang.json` described the component wrongly."""
+    for name in ("package.yaml", "project.inlang.json"):
+        assert not (REPO_ROOT / name).exists(), name

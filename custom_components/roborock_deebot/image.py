@@ -35,6 +35,31 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 
 
+@callback
+def _async_migrate_map_unique_id(
+    coordinator: RoborockDataUpdateCoordinator, map_flag: int, map_name: str
+) -> None:
+    """Move the name-based unique id of 2.0.x to the stable map flag.
+
+    Map names are editable in the Roborock app, so renaming a map used to
+    create a second entity and leave the old one behind as an orphan. Older
+    installs still carry the name-based id, so rewrite it before the new entity
+    is created instead of leaving two entries pointing at the same map.
+    """
+    registry = er.async_get(coordinator.hass)
+    old_unique_id = f"{coordinator.duid_slug}_map_{map_name or f'Map {map_flag}'}"
+    new_unique_id = f"{coordinator.duid_slug}_map_{map_flag}"
+    if old_unique_id == new_unique_id:
+        return
+    if (entity_id := registry.async_get_entity_id("image", DOMAIN, old_unique_id)) is None:
+        return
+    if registry.async_get_entity_id("image", DOMAIN, new_unique_id) is not None:
+        # Both ids already exist (e.g. a half-finished migration); leave them
+        # alone rather than merging two registry rows silently.
+        return
+    registry.async_update_entity(entity_id, new_unique_id=new_unique_id)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: RoborockConfigEntry,
@@ -63,6 +88,7 @@ async def async_setup_entry(
                 new_entities = []
                 for map_flag in current_flags - existing_flags:
                     map_info = map_infos[map_flag]
+                    _async_migrate_map_unique_id(coordinator, map_info.map_flag, map_info.name)
                     entity = RoborockMap(
                         config_entry,
                         coordinator,
@@ -124,10 +150,9 @@ class RoborockMap(RoborockCoordinatedEntityV1, ImageEntity):
     ) -> None:
         """Initialize a Roborock map."""
         map_name = map_name or f"Map {map_flag}"
-        # Note: Map names are not a valid unique id since they can be changed
-        # in the roborock app. This should be migrated to use map flag for
-        # the unique id.
-        unique_id = f"{coordinator.duid_slug}_map_{map_name}"
+        # The map flag is the stable identity: names can be edited in the
+        # Roborock app, which would otherwise mint a new entity per rename.
+        unique_id = f"{coordinator.duid_slug}_map_{map_flag}"
         RoborockCoordinatedEntityV1.__init__(self, unique_id, coordinator)
         ImageEntity.__init__(self, coordinator.hass)
         self.config_entry = config_entry

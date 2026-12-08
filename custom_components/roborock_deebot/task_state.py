@@ -8,28 +8,51 @@ skip work or fire on an idle robot.
 
 This module keeps the mapping in one place so it can be unit tested without a
 device, and so the same rule can be used by entities and services.
+
+The answer is the union of three signals: an unfinished ``in_cleaning`` value,
+``in_returning``, and a state name that only occurs mid-task. A P30 Pro spends
+most of a mopping job in one of the 6301-6310 states, so they all count as
+active; leaving them out made a mopping job read as "no task" for its whole
+duration.
 """
 from __future__ import annotations
 
 #: ``Status.in_cleaning`` values that mean "the task is not finished yet".
-#: 0 = complete, 1 = global clean, 2 = zone clean, 3 = segment clean.
-ACTIVE_IN_CLEANING = frozenset({1, 2, 3})
+#: 0 = complete, 1 = global clean, 2 = zone clean, 3 = segment clean,
+#: 4 = building a map (``vacuum.async_start`` resumes it the same way).
+ACTIVE_IN_CLEANING = frozenset({1, 2, 3, 4})
 
 #: ``Status.state`` names that only occur while a task is still unfinished.
+#: Grouped by what the robot is doing so a new state is easy to place.
 ACTIVE_STATE_NAMES = frozenset(
     {
+        # Sweeping
         "cleaning",
         "segment_cleaning",
         "zoned_cleaning",
         "spot_cleaning",
-        "paused",
-        "returning_home",
-        "going_to_target",
         "manual_mode",
         "remote_control_active",
+        "going_to_target",
+        # Mopping (6301-6310): the robot mops, washes the mop and drives back
+        # to the dock within the same job.
+        "robot_status_mopping",
+        "clean_mop_cleaning",
+        "clean_mop_mopping",
+        "segment_mopping",
+        "segment_clean_mop_cleaning",
+        "segment_clean_mop_mopping",
+        "zoned_mopping",
+        "zoned_clean_mop_cleaning",
+        "zoned_clean_mop_mopping",
+        "back_to_dock_washing_duster",
+        # Between steps / returning to the dock mid-task
+        "paused",
+        "returning_home",
+        "docking",
+        "going_to_wash_the_mop",
         "washing_the_mop",
         "washing_the_mop_2",
-        "going_to_wash_the_mop",
         "emptying_the_bin",
         "mapping",
         "attaching_the_mop",
