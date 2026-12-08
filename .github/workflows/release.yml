@@ -18,22 +18,30 @@ jobs:
       - name: "Checkout the repository"
         uses: "actions/checkout@v4"
 
-      - name: "Adjust version number"
+      - name: "Pin the version from the tag"
         shell: "bash"
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           # Tags are published as `2.0.2`, but `v2.0.2` must work too: HACS
           # parses the manifest version, and a leading "v" makes it invalid.
-          VERSION="${RELEASE_TAG#v}"
-          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Release tag '${RELEASE_TAG}' is not a semantic version"
-            exit 1
-          fi
-          yq -i -o json '.version = strenv(VERSION)' \
-            "${GITHUB_WORKSPACE}/custom_components/roborock_deebot/manifest.json"
-          grep -q "\"version\": \"${VERSION}\"" \
-            "${GITHUB_WORKSPACE}/custom_components/roborock_deebot/manifest.json"
+          # python3 instead of yq: yq is not part of the hosted runner image.
+          python3 - "${RELEASE_TAG}" <<'PY'
+          import json
+          import pathlib
+          import re
+          import sys
+
+          tag = sys.argv[1]
+          version = tag[1:] if tag.startswith("v") else tag
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+              sys.exit(f"release tag {tag!r} is not a semantic version")
+          path = pathlib.Path("custom_components/roborock_deebot/manifest.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          data["version"] = version
+          path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          print(f"manifest version pinned to {version}")
+          PY
 
       - name: "ZIP the integration directory"
         shell: "bash"
