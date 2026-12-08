@@ -31,6 +31,29 @@
 P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`）在 7.26.1 里已经是原生支持，
 1.3.0 里那三处「未知码兜底」的补丁不再需要——这也是换地基最直接的收益。
 
+## 2.0.1：把每轮请求和地图解析的开销压下来
+
+官方基线为了「数据永远最新」，每轮刷新都会把 11 个 trait 挨个拉一遍，状态一变就重拉整张地图。
+本机只有一台 P30 Pro，这些重复请求里大部分换不来新信息，2.0.1 做了三件事：
+
+| 改动 | 之前 | 之后 |
+| --- | --- | --- |
+| 每轮轮询的 trait | 11 个串行请求（`status`、耗材、清洁记录 + DND、音量、童锁、指示灯、谷电、集尘/洗布模式、智能洗布） | 3 个动态 trait 每轮刷，8 个设置类 trait 每 10 分钟一轮；命令回执与 trait 推送仍即时更新 |
+| 地图刷新 | 清扫中每 30 秒 + 每次状态跳变各刷一次（每次都要拉地图列表、地图图、房间表再解析 PNG） | 清扫中每 30 秒；状态跳变触发的刷新加 20 秒下限，一次清扫的连跳只刷一次 |
+| 轮询间隔 | 15/30/60 秒三档 | 不变（本机走本地连接，15 秒有意义） |
+
+设置类 trait 降频后每轮请求从 11 个降到 3 个，云端连接时大约省掉七成往返；实体不会因此变旧，
+因为改设置的那条命令本身会带回新值并触发 trait 监听。
+
+同版一起修的质量问题（都不是性能，但迟早会咬人）：
+
+- **43 个语言文件里的 `entity.vacuum.roborock` 键**：域名改成 `roborock_deebot` 时漏改，运行时真空实体的
+  状态文案（清扫中、回充、错误码、风量档位）会全部退回到原始英文键。
+- **`manifest.json` 里的 `homeassistant` 键**：它不是 manifest 的合法字段，hassfest 会判失败；版本门槛只该写在 `hacs.json`。
+- **旧条目迁移失败不再抛裸 `KeyError`**：1.3.x 留下的条目现在会明确提示「请删除后重新添加」。
+- **单测不再需要装 Home Assistant**：`conftest.py` 直接按文件加载纯逻辑模块，CI 的 tests job 只装 pytest 也能跑；
+  新增 `poll_policy` 11 项断言与 `packaging` 校验（manifest 字段、翻译键一致性、真空状态键前缀）。
+
 ## 保留的自有增量
 
 换地基不等于放弃之前做的东西，下面这些是官方组件没有、继续保留的：
@@ -41,7 +64,7 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
   逻辑放在 `task_state.py` 里可单测。
 - **中文翻译**：`translations/` 下 50 个语言文件来自 HA 官方构建，`zh-Hans` 额外补了新实体的键。
 - **品牌图标**：`brand/icon.png`、`icon@2x.png`，HACS 与设备页面能正常显示。
-- **单测与 CI**：`tests/test_task_state.py` + GitHub Actions（ruff + pytest），改逻辑不再靠肉眼。
+- **单测与 CI**：`tests/` 下 `task_state`、`poll_policy`、`packaging` 三组纯逻辑测试 + GitHub Actions（ruff + pytest），改逻辑不再靠肉眼。
 
 ## 安装
 
@@ -78,7 +101,7 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 ## Roadmap
 
 - 真机验证 P30 Pro 的 `task_active`、地图图层、烘干/集尘实体，按诊断文件校准；
-- 把官方组件的测试搬进来（需要 `pytest-homeassistant-custom-component` 与 fixtures）；
+- 把官方组件的实体级测试搬进来（需要 `pytest-homeassistant-custom-component` 与 fixtures）；
 - 上游跟版：官方每次升级 `python-roborock` 时同步一次，不再自己写协议兼容层。
 
 ## 致谢与许可

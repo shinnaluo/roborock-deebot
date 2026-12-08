@@ -559,7 +559,7 @@
       }
     },
     "vacuum": {
-      "roborock": {
+      "roborock_deebot": {
         "state_attributes": {
           "fan_speed": {
             "state": {
@@ -584,6 +584,9 @@
     }
   },
   "exceptions": {
+    "legacy_entry": {
+      "message": "该集成条目由旧版本创建，无法继续使用。请删除该条目后重新添加集成。"
+    },
     "button_press_failed": {
       "message": "按钮按下失败"
     },

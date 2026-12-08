@@ -66,6 +66,18 @@ PLATFORMS = [
 # This can be lowered in the future if we do not receive rate limiting issues.
 IMAGE_CACHE_INTERVAL = timedelta(seconds=30)
 
+# Traits that only report user-changeable settings (DND, volumes, modes, timers).
+# They almost never change on their own, so polling them on every state refresh
+# costs one request each for no benefit. Refresh them on this slower cadence
+# instead; command responses and trait listeners still update them immediately.
+V1_SLOW_TRAIT_REFRESH_INTERVAL = timedelta(minutes=10)
+
+# Floor between two map refreshes. A map refresh fetches the map list, the map
+# image and the room list and re-parses the image, which is the most expensive
+# thing this integration does. A single cleaning run produces a burst of state
+# transitions, so do not redo all of that for every one of them.
+V1_MAP_REFRESH_MIN_INTERVAL = timedelta(seconds=20)
+
 MAP_SLEEP = 3
 
 

@@ -1,4 +1,4 @@
-"""Support for the Airzone diagnostics."""
+"""Diagnostics support for the Roborock integration."""
 
 import logging
 from typing import Any

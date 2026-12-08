@@ -42,8 +42,11 @@ from .const import (
     V1_CLOUD_NOT_CLEANING_INTERVAL,
     V1_LOCAL_IN_CLEANING_INTERVAL,
     V1_LOCAL_NOT_CLEANING_INTERVAL,
+    V1_MAP_REFRESH_MIN_INTERVAL,
+    V1_SLOW_TRAIT_REFRESH_INTERVAL,
 )
 from .models import DeviceState, get_device_info
+from .poll_policy import map_refresh_due, slow_traits_due
 
 SCAN_INTERVAL = timedelta(seconds=30)
 
@@ -176,6 +179,8 @@ class RoborockDataUpdateCoordinator(DataUpdateCoordinator[DeviceState | None]):
         self._has_connected_locally: bool = False
         self._unsubs: list[Callable[[], None]] = []
         self._setup_completed = False
+        # When the settings-only traits were last polled successfully.
+        self._last_slow_trait_refresh: datetime | None = None
 
     @cached_property
     def dock_device_info(self) -> DeviceInfo:
@@ -275,14 +280,34 @@ class RoborockDataUpdateCoordinator(DataUpdateCoordinator[DeviceState | None]):
                 )
 
     async def _update_device_prop(self) -> None:
-        """Update device properties."""
-        await _refresh_traits(
-            [
+        """Update device properties.
+
+        The traits are split in two groups. ``status``, ``consumables`` and
+        ``clean_summary`` drive almost every entity and change while the robot
+        works, so they are polled on every refresh. The rest only describe
+        settings a user rarely touches, so polling them every 15-60 seconds
+        means several pointless requests per cycle, which is the slow path when
+        the device is only reachable through the cloud. They are refreshed on a
+        slower cadence instead, and commands (setters) plus trait push
+        listeners keep them in sync in between.
+        """
+        traits: list[Any] = [
+            trait
+            for trait in (
+                self.properties_api.status,
+                self.properties_api.consumables,
+                self.properties_api.clean_summary,
+            )
+            if trait is not None
+        ]
+        now = dt_util.utcnow()
+        refresh_slow = slow_traits_due(
+            self._last_slow_trait_refresh, now, V1_SLOW_TRAIT_REFRESH_INTERVAL
+        )
+        if refresh_slow:
+            traits.extend(
                 trait
                 for trait in (
-                    self.properties_api.status,
-                    self.properties_api.consumables,
-                    self.properties_api.clean_summary,
                     self.properties_api.dnd,
                     self.properties_api.dust_collection_mode,
                     self.properties_api.wash_towel_mode,
@@ -293,9 +318,20 @@ class RoborockDataUpdateCoordinator(DataUpdateCoordinator[DeviceState | None]):
                     self.properties_api.valley_electricity_timer,
                 )
                 if trait is not None
-            ]
+            )
+
+        await _refresh_traits(traits)
+
+        # Only advance the clock once the refresh actually succeeded, so a
+        # failing poll is retried on the next cycle instead of being hidden
+        # until the interval expires.
+        if refresh_slow:
+            self._last_slow_trait_refresh = now
+        _LOGGER.debug(
+            "Updated device properties (%d traits, slow group: %s)",
+            len(traits),
+            refresh_slow,
         )
-        _LOGGER.debug("Updated device properties")
 
     @override
     async def _async_update_data(self) -> DeviceState | None:
@@ -317,14 +353,19 @@ class RoborockDataUpdateCoordinator(DataUpdateCoordinator[DeviceState | None]):
             raise
 
         # If the vacuum is currently cleaning and it has been IMAGE_CACHE_INTERVAL
-        # since the last map update, you can update the map.
+        # since the last map update, you can update the map. A state transition
+        # can also mean the robot moved to another map, but those come in bursts
+        # while a task runs, so they are rate limited.
         new_status = self.properties_api.status
-        if (
-            new_status.in_cleaning
-            and (dt_util.utcnow() - self._last_home_update_attempt)
-            > IMAGE_CACHE_INTERVAL
-        ) or self.last_update_state != new_status.state_name:
-            self._last_home_update_attempt = dt_util.utcnow()
+        now = dt_util.utcnow()
+        if map_refresh_due(
+            in_cleaning=bool(new_status.in_cleaning),
+            state_changed=self.last_update_state != new_status.state_name,
+            since_last_attempt=now - self._last_home_update_attempt,
+            cache_interval=IMAGE_CACHE_INTERVAL,
+            min_interval=V1_MAP_REFRESH_MIN_INTERVAL,
+        ):
+            self._last_home_update_attempt = now
             try:
                 await self.update_map()
             except HomeAssistantError as err:

@@ -111,7 +111,7 @@ class RoborockMap(RoborockCoordinatedEntityV1, ImageEntity):
     """A class to let you visualize the map."""
 
     _attr_has_entity_name = True
-    image_last_updated: datetime
+    _attr_image_last_updated: datetime | None = None
     _attr_name: str
 
     def __init__(

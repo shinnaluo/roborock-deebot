@@ -18,7 +18,11 @@ from roborock.mqtt.session import MqttSessionUnauthorized
 
 from homeassistant.const import CONF_USERNAME, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryError,
+    ConfigEntryNotReady,
+)
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -67,11 +71,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: RoborockConfigEntry) -> 
     """Set up roborock from a config entry."""
     await async_cleanup_map_storage(hass, entry.entry_id)
 
-    user_data = UserData.from_dict(entry.data[CONF_USER_DATA])
+    user_data_raw = entry.data.get(CONF_USER_DATA)
+    base_url = entry.data.get(CONF_BASE_URL)
+    username = entry.data.get(CONF_USERNAME)
+    if not isinstance(user_data_raw, dict) or not base_url or not username:
+        # Almost certainly a 1.x entry that never got migrated.
+        raise ConfigEntryError(
+            translation_domain=DOMAIN,
+            translation_key="legacy_entry",
+        )
+
+    user_data = UserData.from_dict(user_data_raw)
     user_params = UserParams(
-        username=entry.data[CONF_USERNAME],
+        username=username,
         user_data=user_data,
-        base_url=entry.data[CONF_BASE_URL],
+        base_url=base_url,
     )
     cache = CacheStore(hass, entry.entry_id)
 
@@ -197,11 +211,22 @@ async def async_migrate_entry(hass: HomeAssistant, entry: RoborockConfigEntry) -
 
     # 1->2: Migrate from unique id as email address to unique id as rruid
     if entry.minor_version == 1:
-        user_data = UserData.from_dict(entry.data[CONF_USER_DATA])
-        _LOGGER.debug("Updating unique id to %s", user_data.rruid)
+        try:
+            user_data = UserData.from_dict(entry.data[CONF_USER_DATA])
+            rruid = user_data.rruid
+        except (AttributeError, KeyError, TypeError, ValueError) as err:
+            # Entries written by the 1.x fork carry a different payload that
+            # this version cannot consume. Fail with an actionable message
+            # instead of raising a bare KeyError during setup.
+            _LOGGER.debug("Unable to migrate legacy entry data: %s", err)
+            raise ConfigEntryError(
+                translation_domain=DOMAIN,
+                translation_key="legacy_entry",
+            ) from err
+        _LOGGER.debug("Updating unique id to %s", rruid)
         hass.config_entries.async_update_entry(
             entry,
-            unique_id=user_data.rruid,
+            unique_id=rruid,
             version=1,
             minor_version=2,
         )

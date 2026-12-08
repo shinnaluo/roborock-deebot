@@ -622,7 +622,7 @@
             }
         },
         "vacuum": {
-            "roborock": {
+            "roborock_deebot": {
                 "state_attributes": {
                     "fan_speed": {
                         "state": {

@@ -726,6 +726,9 @@
     }
   },
   "exceptions": {
+    "legacy_entry": {
+      "message": "This entry was created by an older version of the integration and cannot be reused. Remove the entry and add the integration again."
+    },
     "button_press_failed": {
       "message": "Failed to press button"
     },
