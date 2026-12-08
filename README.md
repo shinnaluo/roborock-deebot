@@ -19,7 +19,7 @@
 
 | 维度 | 1.3.x（旧地基） | 2.0.0（traits 架构） |
 | --- | --- | --- |
-| 库版本 | `python-roborock==2.61.0`（上游已删除的 API） | `python-roborock==7.26.1` |
+| 库版本 | `python-roborock==2.61.0`（上游已删除的 API） | `python-roborock>=7.26.1`（与官方同版起步） |
 | 协议覆盖 | 只有 V1 | V1 / A01（Dyad、Zeo）/ B01-Q7（Q7）/ B01-Q10（Q10） |
 | 设备连不上 | 全部失败 → `ConfigEntryNotReady`，整条配置项挂掉 | 逐台异步就绪，条目照常加载，设备恢复后自动出现 |
 | 地图 | 自己用 Pillow 拼图，只有一张快照 | `vacuum-map-parser-roborock`，支持图层、房间、禁区、障碍物照片 |
@@ -70,7 +70,7 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 | 元数据 | 根 `LICENSE` 是 GPL-3.0，`LICENSE-APACHE` 是 Apache-2.0，README 与 `package.yaml` 说 MIT | 统一为 **Apache-2.0**（与上游同许可），删掉重复的 `LICENSE-APACHE` |
 | 元数据 | 上游残留的 `package.yaml`、`project.inlang.json`（只列 12 种语言） | 删除 |
 | 元数据 | `requirements-dev.txt` 装了 `pytest-homeassistant-custom-component`，现有测试并不用 | 移除 |
-| 元数据 | manifest 缺 `connectivity` | 补上 `cloud` / `network` |
+| 元数据 | manifest 缺 `connectivity`；requirements 用 `==` 锁死 HA 已依赖的包，hassfest 直接判失败 | 补上 `cloud` / `network`；requirements 改成 `>=7.26.1` / `>=0.1.5` |
 | CI | 分支从未跑过 CI，三个 Release 都没有 zip 产物；`release.yml` 会把 tag 名原样写进 version | 已启用 Actions；工作流去掉 `v` 前缀并校验 semver，失败即报错 |
 | 文档 | README 写「与官方库版本不同会互相覆盖」，实际两边都是 7.26.1 | 改正为「今天同版可共存，等官方升级库才会冲突」 |
 
@@ -106,9 +106,9 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 ## 已知限制
 
 - **只在这一个 P30 Pro 上验证过**（并且真机验证仍在进行中）。B01/A01 的代码来自官方，未经本地实测。
-- **与官方 `roborock` 集成可以共存**：两边锁定同一套库（`python-roborock==7.26.1`、
-  `vacuum-map-parser-roborock==0.1.5`），今天装在同一台 HA 上互不影响。只有官方将来升级这两个库时，
-  先装的一方才会被覆盖，届时本项目会跟版；README 旧版本里「库版本不同会互相覆盖」的说法是错的。
+- **与官方 `roborock` 集成可以共存**：两边用的是同一套库、同一版本（manifest 写 `>=7.26.1`，
+  当前都解析到 `7.26.1`；不写死 `==` 是 hassfest 对自定义集成的硬要求，避免和内置组件抢同一个包），
+  今天装在同一台 HA 上互不影响。官方将来升级库时本项目跟着走；README 旧版本里「库版本不同会互相覆盖」的说法是错的。
 - 官方组件把地图做成了 `image` 实体而不是 `camera`，老自动化里引用 `camera.*` 的地方需要改。
 - 洗地机（Dyad）、洗衣机（Zeo）的实体只做了编译期校验，没有设备可测。
 - `.devcontainer` 用的 `ghcr.io/ludeeus/devcontainer/integration:stable` 镜像里的 HA 版本可能低于

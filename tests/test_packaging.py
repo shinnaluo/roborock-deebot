@@ -64,12 +64,15 @@ def test_manifest_has_no_unknown_keys():
     assert set(_manifest()) <= KNOWN_MANIFEST_KEYS
 
 
-def test_manifest_requirements_are_pinned():
-    """Unpinned or ranged requirements make installs non-reproducible."""
-    requirements = _manifest()["requirements"]
-    assert requirements
-    for requirement in requirements:
-        assert "==" in requirement, requirement
+def test_manifest_requirements_ask_for_a_minimum():
+    """hassfest rejects pinning a package Home Assistant already depends on.
+
+    A hard `==` makes this integration and the built-in one fight over the same
+    library, so the manifest asks for a floor and follows Home Assistant's pin.
+    """
+    for requirement in _manifest()["requirements"]:
+        assert "==" not in requirement, requirement
+        assert ">=" in requirement, requirement
 
 
 def test_manifest_version_is_a_release():

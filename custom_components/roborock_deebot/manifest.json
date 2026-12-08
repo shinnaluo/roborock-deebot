@@ -17,8 +17,8 @@
     "roborock"
   ],
   "requirements": [
-    "python-roborock==7.26.1",
-    "vacuum-map-parser-roborock==0.1.5"
+    "python-roborock>=7.26.1",
+    "vacuum-map-parser-roborock>=0.1.5"
   ],
   "version": "2.0.2"
 }
