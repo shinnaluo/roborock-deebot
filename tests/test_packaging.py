@@ -175,3 +175,47 @@ def test_upstream_metadata_leftovers_are_gone():
     """`package.yaml` and `project.inlang.json` described the component wrongly."""
     for name in ("package.yaml", "project.inlang.json"):
         assert not (REPO_ROOT / name).exists(), name
+
+
+def _services_yaml() -> dict:
+    import yaml
+
+    return yaml.safe_load((INTEGRATION / "services.yaml").read_text(encoding="utf-8"))
+
+
+def test_services_target_the_forked_domain():
+    """Every service must let you pick this integration's vacuum entities.
+
+    The upstream file restricted the target to `integration: roborock`, which
+    survived the domain rename. Home Assistant uses that value to filter the
+    entity picker, so the fork's own vacuum was not selectable for `get_maps`,
+    `set_vacuum_goto_position`, `set_vacuum_zoned_cleaning` and
+    `get_vacuum_current_position`.
+    """
+    domain = _manifest()["domain"]
+    for service, description in _services_yaml().items():
+        target = (description or {}).get("target", {})
+        assert target.get("entity", {}).get("integration") == domain, service
+        assert target.get("entity", {}).get("domain") == "vacuum", service
+
+
+def test_services_match_the_translations():
+    """`services.yaml` and the translation files must list the same services."""
+    services = set(_services_yaml())
+    english = set(json.loads((TRANSLATIONS / "en.json").read_text(encoding="utf-8"))["services"])
+    assert services == english
+
+
+def test_chinese_translation_covers_every_string():
+    """A missing key falls back to English, which reads as a half translated UI.
+
+    `entity.*` names alone were not enough: the nested `state` tables of the
+    washer and dryer entities, the exception messages and the repair issue
+    texts had no Chinese counterpart at all.
+    """
+    english = _flatten(json.loads((TRANSLATIONS / "en.json").read_text(encoding="utf-8")))
+    chinese = _flatten(json.loads((TRANSLATIONS / "zh-Hans.json").read_text(encoding="utf-8")))
+    missing = sorted(english - chinese)
+    assert not missing, missing[:10]
+    extra = sorted(chinese - english)
+    assert not extra, extra[:10]

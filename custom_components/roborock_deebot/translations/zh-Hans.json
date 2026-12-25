@@ -12,7 +12,8 @@
       "too_frequent_code_requests": "您尝试请求的代码过多。请稍后重试。",
       "unknown": "意外错误",
       "unknown_roborock": "出现未知的 Roborock 异常 - 请检查您的日志。",
-      "unknown_url": "确定您 Roborock 账户的正确网址时出现问题 - 请检查您的日志。"
+      "unknown_url": "确定您 Roborock 账户的正确网址时出现问题 - 请检查您的日志。",
+      "invalid_url_format": "URL 必须以 http:// 或 https:// 开头，并且包含有效的主机名。"
     },
     "step": {
       "code": {
@@ -38,6 +39,15 @@
           "username": "用于登录 Roborock 应用程序的电子邮件地址。"
         },
         "description": "输入您的 Roborock 电子邮件地址。"
+      },
+      "custom_url": {
+        "description": "请输入要连接的 Roborock 服务器地址。",
+        "data": {
+          "roborock_server_url": "Roborock 服务器地址"
+        },
+        "data_description": {
+          "roborock_server_url": "Roborock 服务器的 URL。"
+        }
       }
     }
   },
@@ -138,7 +148,9 @@
         "state": {
           "mop": "仅拖地",
           "vac_and_mop": "吸尘和拖地",
-          "vacuum": "仅吸尘"
+          "vacuum": "仅吸尘",
+          "custom": "自定义",
+          "smart_mode": "智能"
         }
       },
       "cleaning_route": {
@@ -158,7 +170,14 @@
         }
       },
       "drying_mode": {
-        "name": "干燥模式"
+        "name": "干燥模式",
+        "state": {
+          "iron": "熨烫",
+          "none": "不烘干",
+          "quick": "快速烘干",
+          "store": "收纳",
+          "time_dry": "定时烘干"
+        }
       },
       "dust_collection_mode": {
         "name": "空模式",
@@ -179,7 +198,8 @@
           "rinse_spin": "漂洗并脱水",
           "spin": "脱水",
           "wash": "洗涤",
-          "wash_and_dry": "洗涤并烘干"
+          "wash_and_dry": "洗涤并烘干",
+          "treatment": "护理"
         }
       },
       "mop_intensity": {
@@ -230,7 +250,48 @@
           "twenty_c": "20°C",
           "underwear": "内衣",
           "warming": "加热",
-          "wool": "羊毛"
+          "wool": "羊毛",
+          "air_refresh": "空气洗",
+          "anti_allergen": "抗过敏",
+          "anti_mites": "除螨",
+          "baby_care": "婴儿护理",
+          "bath_towel": "浴巾",
+          "bedding": "床品",
+          "boiling_wash": "煮洗",
+          "bra": "内衣",
+          "cotton_linen": "棉麻",
+          "custom": "自定义",
+          "deep_self_clean": "深度筒清洁",
+          "descaling": "除垢",
+          "down": "羽绒服",
+          "down_clean": "羽绒洗",
+          "exo_40_60": "Exo 40/60",
+          "flax": "亚麻",
+          "jeans": "牛仔",
+          "mixing": "混合洗",
+          "night": "夜间洗",
+          "outdoor_jackets": "冲锋衣",
+          "outdoors": "户外",
+          "panties": "内裤",
+          "pet_care": "宠物护理",
+          "quick": "快洗",
+          "quilt_drying": "被子烘干",
+          "rack_drying": "晾架烘干",
+          "rinse_and_spin": "漂洗并脱水",
+          "sanitize": "除菌",
+          "season": "换季",
+          "small_things": "小件",
+          "small_things_drying": "小件烘干",
+          "soaking": "浸泡洗",
+          "sport_shoes": "运动鞋",
+          "stain_removal": "去渍",
+          "steam_care": "蒸汽护理",
+          "suit": "西装",
+          "summer_quilt": "夏被",
+          "synthetics": "化纤",
+          "timed_drying": "定时烘干",
+          "wind_breaker": "防风衣",
+          "yoga": "瑜伽服"
         }
       },
       "rinse_times": {
@@ -274,7 +335,9 @@
           "60": "60°C",
           "90": "90°C",
           "auto": "自动",
-          "cold": "冷"
+          "cold": "冷",
+          "30": "30°C",
+          "null": "未知"
         }
       },
       "water_flow": {
@@ -401,7 +464,9 @@
           "sweep_moping": "快速拖地",
           "sweep_moping_2": "快速拖地",
           "updating": "更新中",
-          "waiting_for_orders": "等待指派"
+          "waiting_for_orders": "等待指派",
+          "unknown": "未知",
+          "working_sleep": "工作中休眠"
         }
       },
       "sensor_life": {
@@ -526,7 +591,14 @@
           "visual_sensor": "摄像头错误",
           "wall_sensor_dirty": "墙壁传感器脏了",
           "wheels_jammed": "滚轮卡住",
-          "wheels_suspended": "滚轮悬空"
+          "wheels_suspended": "滚轮悬空",
+          "check_clean_carouse": "请检查清洗盘",
+          "clean_carousel_exception": "清洗盘异常",
+          "clean_carousel_water_full": "清洗盘水已满",
+          "drain_water_exception": "排水异常",
+          "optical_flow_sensor_dirt": "光流传感器脏污",
+          "up_water_exception": "供水异常",
+          "water_carriage_drop": "水箱脱落"
         }
       },
       "washing_left": {
@@ -569,7 +641,16 @@
           "under_delay_start": "延迟启动",
           "waiting_for_aftercare": "等待后续护理",
           "washing": "清洗",
-          "weighing": "称重"
+          "weighing": "称重",
+          "cloth_ready": "衣物已就绪",
+          "descaling": "除垢中",
+          "in_care": "护理中",
+          "null": "未知",
+          "pre_heat_complete": "预热完成",
+          "pre_heating": "预热中",
+          "steam_caring": "蒸汽护理中",
+          "updating": "升级中",
+          "waiting_for_drying": "等待烘干"
         }
       }
     },
@@ -703,6 +784,18 @@
     },
     "update_options_failed": {
       "message": "无法更新 Roborock 选项"
+    },
+    "map_not_found": {
+      "message": "找不到地图"
+    },
+    "invalid_q10_coordinate": {
+      "message": "坐标 ({x}, {y}) 对该扫地机无效"
+    },
+    "invalid_q10_zone": {
+      "message": "该区域的坐标对该扫地机无效"
+    },
+    "no_dock_error_to_resolve": {
+      "message": "当前没有需要解除的基站故障"
     }
   },
   "issues": {
@@ -711,7 +804,12 @@
       "title": "使用的云 API"
     },
     "deprecated_mop_drying_scripts": {
-      "title": "Roborock 拖布烘干二进制传感器已弃用"
+      "title": "Roborock 拖布烘干二进制传感器已弃用",
+      "description": "`{entity_id}`（{entity_name}）二进制传感器已弃用，改由 **拖布烘干** 开关取代，该开关能反映同样的状态，还可以启动和停止烘干。\n\n它目前仍被以下自动化或脚本使用：\n{items}\n\n请把它们改用新的开关实体，然后禁用 `{entity_id}` 使其被移除。"
+    },
+    "deprecated_mop_drying": {
+      "title": "Roborock 拖布烘干二进制传感器已弃用",
+      "description": "`{entity_id}`（{entity_name}）二进制传感器已弃用，改由 **拖布烘干** 开关取代，该开关能反映同样的状态，还可以启动和停止烘干。\n\n请把涉及它的仪表盘、模板、自动化或脚本改用新的开关实体，然后禁用 `{entity_id}` 使其被移除。"
     }
   },
   "options": {
@@ -735,7 +833,9 @@
           "show_background": "显示背景",
           "vacuum_position": "扫地机位置",
           "virtual_walls": "虚拟墙",
-          "zones": "区域"
+          "zones": "区域",
+          "show_rooms": "显示房间",
+          "show_walls": "显示墙体"
         },
         "data_description": {
           "charger": "在地图上显示充电器。",
@@ -755,7 +855,9 @@
           "show_background": "为地图添加背景。",
           "vacuum_position": "在地图上显示吸尘器位置。",
           "virtual_walls": "在地图上显示虚拟墙。",
-          "zones": "在地图上显示区域。"
+          "zones": "在地图上显示区域。",
+          "show_rooms": "在地图上显示房间。",
+          "show_walls": "在地图上显示墙体。"
         },
         "description": "指定要在地图上绘制的特征。"
       }
@@ -768,7 +870,8 @@
         "cn": "中国",
         "eu": "欧盟",
         "ru": "俄罗斯",
-        "us": "美国"
+        "us": "美国",
+        "custom": "手动"
       }
     }
   },
@@ -798,22 +901,28 @@
     "set_vacuum_zoned_cleaning": {
       "fields": {
         "repeats": {
-          "name": "重复"
+          "name": "重复",
+          "description": "区域清洁的重复次数，'0' 表示只清洁一次。"
         },
         "x1": {
-          "name": "X1 坐标"
+          "name": "X1 坐标",
+          "description": "区域的第一个 X 坐标。"
         },
         "x2": {
-          "name": "X2 坐标"
+          "name": "X2 坐标",
+          "description": "区域的第二个 X 坐标。"
         },
         "y1": {
-          "name": "Y1 坐标"
+          "name": "Y1 坐标",
+          "description": "区域的第一个 Y 坐标。"
         },
         "y2": {
-          "name": "Y2 坐标"
+          "name": "Y2 坐标",
+          "description": "区域的第二个 Y 坐标。"
         }
       },
-      "name": "清洁区"
+      "name": "清洁区",
+      "description": "开始清洁指定区域。"
     }
   }
 }

@@ -1,12 +1,12 @@
 get_maps:
   target:
     entity:
-      integration: roborock
+      integration: roborock_deebot
       domain: vacuum
 set_vacuum_goto_position:
   target:
     entity:
-      integration: roborock
+      integration: roborock_deebot
       domain: vacuum
   fields:
     x:
@@ -24,7 +24,7 @@ set_vacuum_goto_position:
 set_vacuum_zoned_cleaning:
   target:
     entity:
-      integration: roborock
+      integration: roborock_deebot
       domain: vacuum
   fields:
     x1:
@@ -62,5 +62,5 @@ set_vacuum_zoned_cleaning:
 get_vacuum_current_position:
   target:
     entity:
-      integration: roborock
+      integration: roborock_deebot
       domain: vacuum
