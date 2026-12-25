@@ -31,7 +31,7 @@ from .coordinator import (
 )
 from .entity import RoborockCoordinatedEntityA01, RoborockCoordinatedEntityV1
 from .models import DeviceState
-from .task_state import task_is_active
+from .task_state import in_cleaning_is_active, task_is_active
 from .util import deprecate_entity
 
 PARALLEL_UPDATES = 0
@@ -126,7 +126,10 @@ BINARY_SENSOR_DESCRIPTIONS = [
         translation_key="in_cleaning",
         device_class=BinarySensorDeviceClass.RUNNING,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda data: data.status.in_cleaning,
+        # The raw value is a `RoborockInCleaning` member, so `unknown` (-1)
+        # would be truthy and report the sensor as running; only the values that
+        # mean an unfinished cleanup should switch it on.
+        value_fn=lambda data: in_cleaning_is_active(data.status.in_cleaning),
     ),
     RoborockBinarySensorDescription(
         # in_cleaning alone misses a paused task and the trip back to the dock,

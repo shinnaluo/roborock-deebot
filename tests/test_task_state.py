@@ -18,6 +18,7 @@ class State(IntEnum):
 class InCleaning(IntEnum):
     """Stands in for RoborockInCleaning."""
 
+    unknown = -1
     complete = 0
     global_clean_not_complete = 1
     zone_clean_not_complete = 2
@@ -103,3 +104,19 @@ def test_active_states_are_disjoint_from_idle_states(task_state):
         "updating",
     }
     assert not (task_state.ACTIVE_STATE_NAMES & idle_states)
+
+
+def test_in_cleaning_sensor_ignores_the_unknown_sentinel(task_state):
+    """`RoborockInCleaning.unknown` is -1, which is truthy in Python.
+
+    The diagnostic `in_cleaning` binary sensor used to return the raw value, so
+    a status the library could not decode reported the vacuum as running. Only
+    the documented unfinished values count, and a missing field stays unknown.
+    """
+    assert task_state.in_cleaning_is_active(InCleaning.unknown) is False
+    assert task_state.in_cleaning_is_active(-1) is False
+    assert task_state.in_cleaning_is_active(InCleaning(0)) is False
+    assert task_state.in_cleaning_is_active(0) is False
+    for value in (1, 2, 3, 4):
+        assert task_state.in_cleaning_is_active(value) is True
+    assert task_state.in_cleaning_is_active(None) is None

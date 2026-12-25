@@ -77,6 +77,21 @@ def _state_name(state: object | None) -> str | None:
     return name if isinstance(name, str) else str(state)
 
 
+def in_cleaning_is_active(in_cleaning: object | None) -> bool | None:
+    """Return whether ``in_cleaning`` reports an unfinished cleanup.
+
+    ``None`` means the field is missing, which is rendered as an unknown binary
+    sensor. Only the values in :data:`ACTIVE_IN_CLEANING` count as active:
+    ``RoborockInCleaning.unknown`` is ``-1`` and is truthy in Python, so
+    returning the raw value marked the diagnostic sensor as running whenever the
+    library could not tell.
+    """
+    value = _enum_value(in_cleaning)
+    if value is None:
+        return None
+    return value in ACTIVE_IN_CLEANING
+
+
 def task_is_active(
     *,
     in_cleaning: object | None = None,
