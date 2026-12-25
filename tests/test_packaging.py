@@ -24,6 +24,7 @@ KNOWN_MANIFEST_KEYS = {
     "codeowners",
     "config_flow",
     "connectivity",
+    "dhcp",
     "dependencies",
     "after_dependencies",
     "documentation",
@@ -299,3 +300,25 @@ def test_zoned_cleaning_counts_passes_the_way_the_service_documents():
     assert "[[x1, y1, x2, y2, repeats]]" not in source
     assert "[[x1, y1, x2, y2, repeats + 1]]" in source
     assert "clean_count=repeats + 1" in source
+
+
+def test_dhcp_discovery_is_declared_when_the_flow_handles_it():
+    """A dhcp step is dead code unless the manifest lists the matchers.
+
+    Home Assistant only starts dhcp discovery flows for integrations whose
+    manifest carries a `dhcp` list (`homeassistant/loader.py::async_get_dhcp`
+    iterates custom components and skips those without one). The port kept
+    `config_flow.async_step_dhcp` but dropped the matchers, so the vacuum was
+    never offered by discovery.
+    """
+    source = (INTEGRATION / "config_flow.py").read_text(encoding="utf-8")
+    if "async def async_step_dhcp" not in source:
+        return
+    matchers = _manifest().get("dhcp")
+    assert matchers, "config_flow handles dhcp but the manifest declares no matchers"
+    for matcher in matchers:
+        assert set(matcher) & {"macaddress", "hostname"}
+        if (mac := matcher.get("macaddress")) is not None:
+            assert mac == mac.upper(), "hassfest requires uppercase macaddress"
+        if (hostname := matcher.get("hostname")) is not None:
+            assert hostname == hostname.lower(), "hassfest requires lowercase hostname"

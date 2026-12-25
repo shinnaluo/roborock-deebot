@@ -24,7 +24,7 @@
 | 设备连不上 | 全部失败 → `ConfigEntryNotReady`，整条配置项挂掉 | 逐台异步就绪，条目照常加载，设备恢复后自动出现 |
 | 地图 | 自己用 Pillow 拼图，只有一张快照 | `vacuum-map-parser-roborock`，支持图层、房间、禁区、障碍物照片 |
 | 实体数量 | 约 40 个 | 约 90 个（含耗材寿命、清洗/烘干、避障、洗地机、洗衣机） |
-| 服务 | `send_command` 等透传 | 4 个带返回值的服务：`get_maps`、`get_vacuum_current_position`、`set_vacuum_goto_position`、`set_vacuum_zoned_cleaning` |
+| 服务 | `send_command` 等透传 | 4 个服务：`get_maps`、`get_vacuum_current_position` 带返回值，`set_vacuum_goto_position`、`set_vacuum_zoned_cleaning` 是动作 |
 | 新机型 | 需要自己在 `capabilities.py` 里兜底 dock 码、水量码、机型白名单 | 上游已内置 `roborock.vacuum.a306`（P30 Pro）、`type_49_dock`、`SMART_WATER` |
 | 弃用告警 | 逐条手工清 | 跟随官方组件，本身不带弃用写法 |
 

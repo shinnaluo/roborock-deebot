@@ -9,7 +9,7 @@ traits 架构上，因此自带：
 - 逐台异步就绪：某台设备暂时连不上，配置项照常加载，设备恢复后自动出现（不再整条报错）
 - 地图用 `vacuum-map-parser-roborock` 渲染，支持图层、房间、禁区、障碍物照片
 - 约 90 个实体：耗材寿命、清洗/烘干、集尘、避障、洗地机与洗衣机
-- 4 个带返回值的服务：`get_maps`、`get_vacuum_current_position`、`set_vacuum_goto_position`、`set_vacuum_zoned_cleaning`
+- 4 个服务：`get_maps`、`get_vacuum_current_position` 带返回值，`set_vacuum_goto_position`、`set_vacuum_zoned_cleaning` 是动作
 - 新机型免改代码：P30 Pro（`roborock.vacuum.a306`）、`type_49_dock`、智能水量都在库里
 
 在官方组件之上保留的自有增量：
