@@ -62,52 +62,60 @@ STATE_NAME_TO_ACTIVITY: dict[str, str] = {
     "back_to_dock_washing_duster": "returning",
 }
 
+#: Every ``RoborockStateCode`` member name, in library order.
+#:
+#: ``RoborockStateCode.keys()`` cannot be used for the status sensor's options:
+#: that mapping is keyed by display name, and ``washing_the_mop_2`` shares the
+#: display name of ``washing_the_mop``, so it is dropped from the key list (42
+#: entries instead of 43). The sensor reports ``state.name``, so code 25 then
+#: failed Home Assistant's "value not in the list of options" check on every
+#: update — which a P30 Pro hits while it washes the mop mid-job.
+STATE_NAMES: tuple[str, ...] = (
+    "unknown",
+    "starting",
+    "charger_disconnected",
+    "idle",
+    "remote_control_active",
+    "cleaning",
+    "returning_home",
+    "manual_mode",
+    "charging",
+    "charging_problem",
+    "paused",
+    "spot_cleaning",
+    "error",
+    "shutting_down",
+    "updating",
+    "docking",
+    "going_to_target",
+    "zoned_cleaning",
+    "segment_cleaning",
+    "emptying_the_bin",
+    "washing_the_mop",
+    "washing_the_mop_2",
+    "going_to_wash_the_mop",
+    "in_call",
+    "mapping",
+    "egg_attack",
+    "patrol",
+    "attaching_the_mop",
+    "detaching_the_mop",
+    "charging_complete",
+    "device_offline",
+    "locked",
+    "air_drying_stopping",
+    "robot_status_mopping",
+    "clean_mop_cleaning",
+    "clean_mop_mopping",
+    "segment_mopping",
+    "segment_clean_mop_cleaning",
+    "segment_clean_mop_mopping",
+    "zoned_mopping",
+    "zoned_clean_mop_cleaning",
+    "zoned_clean_mop_mopping",
+    "back_to_dock_washing_duster",
+)
+
 #: Every ``RoborockStateCode`` member, kept here so a library upgrade that adds
 #: a state is caught by a test instead of by an "unknown" entity.
-KNOWN_STATE_NAMES: frozenset[str] = frozenset(
-    {
-        "unknown",
-        "starting",
-        "charger_disconnected",
-        "idle",
-        "remote_control_active",
-        "cleaning",
-        "returning_home",
-        "manual_mode",
-        "charging",
-        "charging_problem",
-        "paused",
-        "spot_cleaning",
-        "error",
-        "shutting_down",
-        "updating",
-        "docking",
-        "going_to_target",
-        "zoned_cleaning",
-        "segment_cleaning",
-        "emptying_the_bin",
-        "washing_the_mop",
-        "washing_the_mop_2",
-        "going_to_wash_the_mop",
-        "in_call",
-        "mapping",
-        "egg_attack",
-        "patrol",
-        "attaching_the_mop",
-        "detaching_the_mop",
-        "charging_complete",
-        "device_offline",
-        "locked",
-        "air_drying_stopping",
-        "robot_status_mopping",
-        "clean_mop_cleaning",
-        "clean_mop_mopping",
-        "segment_mopping",
-        "segment_clean_mop_cleaning",
-        "segment_clean_mop_mopping",
-        "zoned_mopping",
-        "zoned_clean_mop_cleaning",
-        "zoned_clean_mop_mopping",
-        "back_to_dock_washing_duster",
-    }
-)
+KNOWN_STATE_NAMES: frozenset[str] = frozenset(STATE_NAMES)

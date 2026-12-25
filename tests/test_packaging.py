@@ -139,6 +139,20 @@ def test_chinese_translation_covers_every_entity():
         assert not missing, f"{platform}: {sorted(missing)}"
 
 
+def test_status_sensor_options_use_the_full_name_list():
+    """`RoborockStateCode.keys()` silently drops one state.
+
+    The mapping is keyed by display name and `washing_the_mop_2` shares the
+    display name of `washing_the_mop`, so the key list has 42 entries while the
+    sensor reports `state.name` (43). Home Assistant then rejected
+    `washing_the_mop_2` with "value not in the list of options provided" on
+    every update, which is a state a P30 Pro reports mid-job.
+    """
+    source = (INTEGRATION / "sensor.py").read_text(encoding="utf-8")
+    assert "options=RoborockStateCode.keys()" not in source
+    assert "options=list(STATE_NAMES)" in source
+
+
 def test_license_is_single_and_apache():
     """GPL-3.0, Apache-2.0 and an MIT claim used to coexist in one repo."""
     license_text = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")

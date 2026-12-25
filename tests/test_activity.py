@@ -56,6 +56,19 @@ def test_returning_to_wash_the_mop_reports_returning(activity):
     assert activity.STATE_NAME_TO_ACTIVITY["back_to_dock_washing_duster"] == "returning"
 
 
+def test_state_names_list_is_complete_and_unique(activity):
+    """The status sensor's option list must cover every code exactly once."""
+    assert len(activity.STATE_NAMES) == len(set(activity.STATE_NAMES))
+    assert len(activity.STATE_NAMES) == 43
+    assert set(activity.STATE_NAMES) == activity.KNOWN_STATE_NAMES
+
+
+def test_state_names_keep_the_state_that_folds_in_display_name(activity):
+    """Code 25 and code 23 share a display name but are different members."""
+    assert "washing_the_mop" in activity.STATE_NAMES
+    assert "washing_the_mop_2" in activity.STATE_NAMES
+
+
 def test_active_states_are_subset_of_the_table(activity, task_state):
     """``task_active`` names states the vacuum entity must also understand."""
     assert task_state.ACTIVE_STATE_NAMES <= set(activity.STATE_NAME_TO_ACTIVITY)

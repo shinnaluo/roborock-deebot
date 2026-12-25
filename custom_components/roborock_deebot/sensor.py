@@ -13,7 +13,6 @@ from roborock.data import (
     RoborockDockTypeCode,
     RoborockDyadStateCode,
     RoborockErrorCode,
-    RoborockStateCode,
     WorkStatusMapping,
     ZeoError,
     ZeoState,
@@ -43,6 +42,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
+from .activity import STATE_NAMES
 from .const import DOMAIN
 from .coordinator import (
     RoborockB01Q7UpdateCoordinator,
@@ -200,13 +200,15 @@ SENSOR_DESCRIPTIONS = [
         device_class=SensorDeviceClass.ENUM,
         translation_key="status",
         # `state_name` is the display name, which folds `washing_the_mop_2` into
-        # `washing_the_mop` and no longer matches the `options` below. Use the
-        # enum member name so the option list and the translation keys agree.
+        # `washing_the_mop`. Report the enum member name instead, and offer the
+        # full name list: `RoborockStateCode.keys()` is keyed by display name and
+        # drops `washing_the_mop_2`, so Home Assistant rejected that value as
+        # "not in the list of options provided" on every mop-washing update.
         value_fn=lambda data: (
             data.status.state.name if data.status.state is not None else None
         ),
         entity_category=EntityCategory.DIAGNOSTIC,
-        options=RoborockStateCode.keys(),
+        options=list(STATE_NAMES),
     ),
     RoborockSensorDescription(
         key="cleaning_area",
