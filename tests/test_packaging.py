@@ -197,6 +197,23 @@ def test_dyad_error_options_keep_every_member():
     assert "[error.name for error in DyadError]" in source
 
 
+def test_water_mode_options_match_the_reported_value():
+    """The mop intensity select must offer the same names it reports back.
+
+    `StatusTrait.water_mode_name` and `water_mode_mapping` both speak display
+    names, while `WaterModes.value` is the member name; on water-slide devices
+    four members differ (`pure_water_flow_small` is shown as `low`, ...). With
+    member-name options the current option fell outside the option list, and
+    choosing one of those four raised KeyError in the display-name keyed
+    `parameter_lambda`. The sibling `mop_mode` description already builds its
+    options from `display_name` for the same reason.
+    """
+    source = (INTEGRATION / "select.py").read_text(encoding="utf-8")
+    assert "mode.value for mode in api.status.water_mode_options" not in source
+    assert "mode.display_name for mode in api.status.water_mode_options" in source
+    assert "api.status.water_mode_name" in source
+
+
 def test_services_target_the_forked_domain():
     """Every service must let you pick this integration's vacuum entities.
 

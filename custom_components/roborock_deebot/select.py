@@ -153,8 +153,16 @@ SELECT_DESCRIPTIONS: list[RoborockSelectDescription] = [
         api_command=RoborockCommand.SET_WATER_BOX_CUSTOM_MODE,
         value_fn=lambda api: api.status.water_mode_name,
         entity_category=EntityCategory.CONFIG,
+        # Both sides must speak the same dialect. `water_mode_name` and
+        # `water_mode_mapping` are keyed by display name, and on water-slide
+        # devices four members have a name that is not their display name
+        # (`pure_water_flow_small` is shown as `low`, `pure_water_flow_middle`
+        # as `medium`, ...). Offering `mode.value` (the member name) left the
+        # current option outside the option list, so the entity showed no
+        # value, and picking one of those four raised KeyError in the
+        # display-name based `parameter_lambda`.
         options_lambda=lambda api: (
-            [mode.value for mode in api.status.water_mode_options]
+            [mode.display_name for mode in api.status.water_mode_options]
             if api.status.water_mode_options
             else None
         ),
