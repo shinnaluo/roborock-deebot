@@ -138,8 +138,16 @@
                     "idle": "Inaktiv",
                     "locked": "L\u00e5st",
                     "mapping": "Kartlegging",
+                    "mopping": "Mopping",
                     "paused": "Pauset",
+                    "relocating": "Flytting",
+                    "saving_map": "Lagrer kart",
+                    "sleeping": "Sovende",
+                    "sweep_and_mop": "Fei og mopp",
+                    "sweeping": "Feiing",
+                    "transitioning": "Overgang",
                     "unknown": "Ukjent",
+                    "waiting_to_charge": "Venter p\u00e5 \u00e5 lade",
                     "washing_the_mop": "Vasker mopp"
                 }
             },

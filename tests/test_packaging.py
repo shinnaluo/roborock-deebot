@@ -120,15 +120,43 @@ def test_chinese_translation_covers_entities_we_add():
     assert "legacy_entry" in zh_hans["exceptions"]
 
 
-def test_status_translation_covers_every_status_code(activity):
-    """The status table must follow the library instead of lagging behind it.
+# `entity.sensor.status.state` is shared by two sensors: the V1 status sensor
+# reports `RoborockStateCode` members, and the Q10 status sensor takes its
+# options from `YXDeviceState.keys()`. Upstream keeps both halves in one block,
+# so the translations have to hold the union. 2.0.2 dropped the Q10 half as
+# "dead keys" -- they were only dead for V1 -- and a Q10 robot then showed raw
+# enum values in the diagnostic sensor.
+Q10_STATUS_NAMES = {
+    "mopping",
+    "relocating",
+    "saving_map",
+    "sleeping",
+    "sweep_and_mop",
+    "sweeping",
+    "transitioning",
+    "waiting_to_charge",
+}
 
-    The 6301-6310 mopping states were missing, so a mopping robot showed the
-    raw enum name in the diagnostic sensor.
+
+def test_status_translation_covers_every_status_code(activity):
+    """The status table must cover both status sensors and follow the library.
+
+    The 6301-6310 mopping states and the Q10 names went missing at different
+    times, and each time a real robot showed the raw enum name instead of a
+    translated state.
     """
     source = json.loads((INTEGRATION / "strings.json").read_text(encoding="utf-8"))
     states = set(source["entity"]["sensor"]["status"]["state"])
-    assert states == activity.KNOWN_STATE_NAMES
+    assert states == activity.KNOWN_STATE_NAMES | Q10_STATUS_NAMES
+
+
+@pytest.mark.parametrize("name", ["en.json", "zh-Hans.json", "zh-Hant.json"])
+def test_primary_translations_keep_the_q10_status_names(name):
+    """Guard the keys a future "clean up dead keys" pass is most likely to drop."""
+    data = json.loads((TRANSLATIONS / name).read_text(encoding="utf-8"))
+    states = data["entity"]["sensor"]["status"]["state"]
+    missing = Q10_STATUS_NAMES - set(states)
+    assert not missing, f"{name}: {sorted(missing)}"
 
 
 def test_chinese_translation_covers_every_entity():
