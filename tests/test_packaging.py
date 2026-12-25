@@ -322,3 +322,32 @@ def test_dhcp_discovery_is_declared_when_the_flow_handles_it():
             assert mac == mac.upper(), "hassfest requires uppercase macaddress"
         if (hostname := matcher.get("hostname")) is not None:
             assert hostname == hostname.lower(), "hassfest requires lowercase hostname"
+
+@pytest.mark.parametrize("filename", ["zh-Hans.json", "zh-Hant.json"])
+def test_chinese_strings_punctuate_cleanly(filename):
+    """The Chinese strings are shown verbatim, so typography has to be right.
+
+    Three real defects slipped through: the cloud API issue quoted the device
+    name with the closing mark first (`”{device_name}“`), the region hint and
+    two service fields carried a space before `。`/`、`, and the traditional
+    Chinese region hint had a stray `\n，`. None of them are caught by the key
+    based checks because the keys were all present and correct.
+    """
+    data = json.loads((TRANSLATIONS / filename).read_text(encoding="utf-8"))
+
+    def walk(obj, path=""):
+        if isinstance(obj, dict):
+            for key, value in obj.items():
+                yield from walk(value, f"{path}.{key}" if path else key)
+        elif isinstance(obj, str):
+            yield path, obj
+
+    problems = []
+    for path, value in walk(data):
+        if re.search(r"\s+[。，、；：！？]", value):
+            problems.append(f"{path}: whitespace before a CJK punctuation mark")
+        if "\u201d{" in value or "}\u201c" in value:
+            problems.append(f"{path}: opening and closing quotation marks swapped")
+        if "\n，" in value:
+            problems.append(f"{path}: comma on its own line")
+    assert not problems, problems[:5]

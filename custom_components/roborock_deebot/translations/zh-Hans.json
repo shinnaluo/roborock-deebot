@@ -36,7 +36,7 @@
           "username": "电子邮箱"
         },
         "data_description": {
-          "region": "设置应用时 Roborock 账户注册的服务器区域。除非遇到问题，否则建议使用“自动” 。",
+          "region": "设置应用时 Roborock 账户注册的服务器区域。除非遇到问题，否则建议使用“自动”。",
           "username": "用于登录 Roborock 应用程序的电子邮件地址。"
         },
         "description": "输入您的 Roborock 电子邮件地址。"
@@ -802,7 +802,7 @@
   },
   "issues": {
     "cloud_api_used": {
-      "description": "Roborock 集成无法直接连接到”{device_name}“，因此回退到云端 API 。不建议这样做，因为这可能会导致速率限制。请确保您的 Home Assistant 实例能够通过本地网络访问您的吸尘器。",
+      "description": "Roborock 集成无法直接连接到“{device_name}”，因此回退到云端 API。不建议这样做，因为这可能会导致速率限制。请确保您的 Home Assistant 实例能够通过本地网络访问您的吸尘器。",
       "title": "使用的云 API"
     },
     "deprecated_mop_drying_scripts": {
@@ -890,11 +890,11 @@
       "description": "发送扫地机到特定位置。",
       "fields": {
         "x": {
-          "description": "坐标是相对于底座位置。x=25500 、y=25500 是底座位置。",
+          "description": "坐标是相对于底座位置。x=25500、y=25500 是底座位置。",
           "name": "X 坐标"
         },
         "y": {
-          "description": "坐标是相对于底座位置。x=25500 、y=25500 是底座位置。",
+          "description": "坐标是相对于底座位置。x=25500、y=25500 是底座位置。",
           "name": "Y 坐标"
         }
       },
