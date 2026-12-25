@@ -260,6 +260,34 @@ def test_water_mode_options_match_the_reported_value():
     assert "api.status.water_mode_name" in source
 
 
+def test_mop_intensity_translation_covers_every_slide_mode():
+    """Every option the water-slide select offers needs a translated label.
+
+    `get_water_modes` returns the eight slide modes for water-slide devices
+    (the P30 Pro is one), and `water_mode_options` turns their `display_name`
+    into the option list. Home Assistant falls back to the raw option string
+    when `entity.select.mop_intensity.state` has no entry, so a missing
+    `gentle` showed the English word `gentle` in a Chinese UI. The list is
+    hardcoded here because the tests run without the roborock library.
+    """
+    slide_modes = [
+        "off",
+        "slight",
+        "low",
+        "gentle",
+        "medium",
+        "moderate",
+        "high",
+        "extreme",
+    ]
+    for name in ("en.json", "zh-Hans.json", "zh-Hant.json"):
+        states = json.loads((TRANSLATIONS / name).read_text(encoding="utf-8"))[
+            "entity"
+        ]["select"]["mop_intensity"]["state"]
+        missing = [mode for mode in slide_modes if mode not in states]
+        assert not missing, f"{name} 缺少拖地强度文案: {missing}"
+
+
 def test_services_target_the_forked_domain():
     """Every service must let you pick this integration's vacuum entities.
 
