@@ -156,3 +156,52 @@ def test_the_in_cleaning_sensor_is_wired_to_the_sanitizer():
 
     assert "in_cleaning_is_active(" in wiring["in_cleaning"]
     assert "task_is_active(" in wiring["task_active"]
+
+
+class DockError(IntEnum):
+    """Stands in for RoborockDockErrorCode."""
+
+    unknown = -1
+    ok = 0
+    no_dustbin_or_filter = 32
+    water_empty = 38
+
+
+def test_dock_error_is_resolvable_rejects_absent_states(task_state):
+    """`unknown` (-1) is truthy, so a plain falsiness check let it through.
+
+    The button used ``if not (dock_error := self._status.dock_error_status)``,
+    which only catches ``None`` and ``ok`` (0). ``RoborockDockErrorCode.unknown``
+    is ``-1`` and therefore truthy, so a dock that reported "cannot tell"
+    pressed ``RESOLVE_ERROR`` with ``-1`` instead of telling the user there is
+    nothing to resolve. The library's own ``resolve_error`` deliberately skips
+    ``unknown`` for the same reason.
+    """
+    assert task_state.dock_error_is_resolvable(None) is False
+    assert task_state.dock_error_is_resolvable(DockError.ok) is False
+    assert task_state.dock_error_is_resolvable(DockError.unknown) is False
+    assert task_state.dock_error_is_resolvable(0) is False
+    assert task_state.dock_error_is_resolvable(-1) is False
+
+
+def test_dock_error_is_resolvable_accepts_real_errors(task_state):
+    """Every real dock error code must still reach the device."""
+    for value in (
+        DockError.no_dustbin_or_filter,
+        DockError.water_empty,
+        33,
+        44,
+    ):
+        assert task_state.dock_error_is_resolvable(value) is True
+
+
+def test_the_dock_error_button_uses_the_sanitizer():
+    """The button must not fall back to a plain falsiness test."""
+    source = (
+        Path(__file__).parents[1]
+        / "custom_components"
+        / "roborock_deebot"
+        / "button.py"
+    ).read_text(encoding="utf-8")
+    assert "if not (dock_error := self._status.dock_error_status):" not in source
+    assert "dock_error_is_resolvable(dock_error)" in source

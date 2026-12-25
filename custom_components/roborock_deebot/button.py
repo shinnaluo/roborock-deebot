@@ -34,6 +34,7 @@ from .entity import (
     RoborockEntity,
     RoborockEntityV1,
 )
+from .task_state import dock_error_is_resolvable
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -298,7 +299,8 @@ class RoborockResolveDockErrorButtonEntity(RoborockCoordinatedEntityV1, ButtonEn
     @override
     async def async_press(self) -> None:
         """Press the button."""
-        if not (dock_error := self._status.dock_error_status):
+        dock_error = self._status.dock_error_status
+        if not dock_error_is_resolvable(dock_error):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="no_dock_error_to_resolve",

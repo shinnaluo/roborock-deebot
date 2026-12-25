@@ -104,3 +104,25 @@ def task_is_active(
     if _enum_value(in_returning) == 1:
         return True
     return _state_name(state) in ACTIVE_STATE_NAMES
+
+#: ``RoborockDockErrorCode`` values that carry no error to resolve: ``ok`` is
+#: ``0`` and ``unknown`` is ``-1``. Both are truthy-or-not traps for a plain
+#: ``if not dock_error`` test, since ``unknown`` is truthy in Python and only
+#: ``ok`` is falsy.
+NO_DOCK_ERROR_VALUES = frozenset({-1, 0})
+
+
+def dock_error_is_resolvable(dock_error: object | None) -> bool:
+    """Return whether the reported dock error is one the user can resolve.
+
+    ``None`` means the dock never reported the field, ``RoborockDockErrorCode.ok``
+    (0) means there is no error, and ``RoborockDockErrorCode.unknown`` (-1) means
+    the library could not tell. Sending ``RESOLVE_ERROR`` with ``-1`` is not the
+    same as resolving a real error, and the library itself refuses to auto
+    resolve ``unknown`` in ``StatusTrait.resolve_error``, so the button must
+    reject it before calling.
+    """
+    value = _enum_value(dock_error)
+    if value is None:
+        return False
+    return value not in NO_DOCK_ERROR_VALUES
