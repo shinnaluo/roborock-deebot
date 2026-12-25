@@ -88,6 +88,23 @@ def test_hacs_metadata_is_usable():
     assert re.fullmatch(r"\d{4}\.\d+\.\d+", hacs["homeassistant"])
 
 
+def test_hacs_installs_from_the_release_asset():
+    """HACS must install the ZIP the release workflow builds.
+
+    Without `zip_release`/`filename`, HACS installs from the repository archive
+    and the asset the release workflow spends three steps building is never
+    used, so the two have to name the same file.
+    """
+    hacs = json.loads((REPO_ROOT / "hacs.json").read_text(encoding="utf-8"))
+    workflow = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(
+        encoding="utf-8"
+    )
+    built = re.search(r"zip (\S+\.zip)", workflow)
+    assert built is not None, "the release workflow no longer builds a ZIP"
+    assert hacs["zip_release"] is True
+    assert hacs["filename"] == built.group(1)
+
+
 @pytest.mark.parametrize("path", sorted(TRANSLATIONS.glob("*.json")), ids=lambda p: p.name)
 def test_translation_files_are_valid_json(path: Path):
     """A single malformed file makes the whole language fail to load."""
