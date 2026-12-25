@@ -1,7 +1,9 @@
 """Unit tests for the task_active semantics."""
 from __future__ import annotations
 
+import ast
 from enum import IntEnum
+from pathlib import Path
 
 
 class State(IntEnum):
@@ -120,3 +122,37 @@ def test_in_cleaning_sensor_ignores_the_unknown_sentinel(task_state):
     for value in (1, 2, 3, 4):
         assert task_state.in_cleaning_is_active(value) is True
     assert task_state.in_cleaning_is_active(None) is None
+
+def test_the_in_cleaning_sensor_is_wired_to_the_sanitizer():
+    """The fix only works while `binary_sensor` calls the sanitizer.
+
+    The helper above is unit tested, but the sensor itself is a lambda inside
+    `binary_sensor.py`, which cannot be imported without Home Assistant. Assert
+    on the parsed source that the `in_cleaning` description delegates to it,
+    instead of returning the raw enum again.
+    """
+    source = (
+        Path(__file__).parent.parent
+        / "custom_components"
+        / "roborock_deebot"
+        / "binary_sensor.py"
+    )
+    text = source.read_text(encoding="utf-8")
+    tree = ast.parse(text)
+    wiring: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Assign) and isinstance(node.value, ast.List)):
+            continue
+        if not (isinstance(node.targets[0], ast.Name) and node.targets[0].id.endswith("DESCRIPTIONS")):
+            continue
+        for element in node.value.elts:
+            if not isinstance(element, ast.Call):
+                continue
+            keywords = {keyword.arg: keyword.value for keyword in element.keywords}
+            key = keywords.get("key")
+            value_fn = keywords.get("value_fn")
+            if isinstance(key, ast.Constant) and value_fn is not None:
+                wiring[key.value] = ast.get_source_segment(text, value_fn) or ""
+
+    assert "in_cleaning_is_active(" in wiring["in_cleaning"]
+    assert "task_is_active(" in wiring["task_active"]
