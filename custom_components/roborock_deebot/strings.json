@@ -1,6 +1,7 @@
 {
   "config": {
     "abort": {
+      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
       "already_configured_account": "[%key:common::config_flow::abort::already_configured_account%]",
       "wrong_account": "Wrong account: Please authenticate with the right account."
     },

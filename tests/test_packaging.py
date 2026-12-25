@@ -250,3 +250,37 @@ def test_chinese_translation_covers_every_string():
     assert not missing, missing[:10]
     extra = sorted(chinese - english)
     assert not extra, extra[:10]
+
+
+def test_config_flow_abort_reasons_are_translated():
+    """Every abort reason the flow can raise needs a string, or the dialog is blank.
+
+    `config_flow.py` aborts with `already_configured` when the device is already
+    in a config entry, but the translations only carried the account level
+    `already_configured_account` and `wrong_account`, so adding a second entry
+    for the same vacuum ended in an abort with an untranslated reason.
+    """
+    source = (INTEGRATION / "config_flow.py").read_text(encoding="utf-8")
+    reasons = set(re.findall(r'async_abort\(\s*reason="([^"]+)"', source))
+    reasons |= set(re.findall(r'_abort_if_unique_id_mismatch\(\s*reason="([^"]+)"', source))
+    reasons |= set(re.findall(r'_abort_if_unique_id_configured\(\s*error="([^"]+)"', source))
+    english = json.loads((TRANSLATIONS / "en.json").read_text(encoding="utf-8"))
+    missing = sorted(reasons - set(english["config"]["abort"]))
+    assert not missing, missing
+    chinese = json.loads((TRANSLATIONS / "zh-Hans.json").read_text(encoding="utf-8"))
+    assert reasons <= set(chinese["config"]["abort"])
+
+
+@pytest.mark.parametrize("path", sorted(TRANSLATIONS.glob("*.json")), ids=lambda p: p.name)
+def test_translations_do_not_invent_keys(path: Path):
+    """Strings for states the enum never reports stay in the files forever.
+
+    When 2.0.2 replaced the status name list, the eight names that no longer
+    exist were dropped from en/zh-Hans/strings.json but kept in 26 other
+    languages, so those files described states this integration cannot show.
+    """
+    if path.name == "en.json":
+        pytest.skip("the reference language defines the set")
+    english = _flatten(json.loads((TRANSLATIONS / "en.json").read_text(encoding="utf-8")))
+    other = _flatten(json.loads(path.read_text(encoding="utf-8")))
+    assert not (other - english), sorted(other - english)[:10]
