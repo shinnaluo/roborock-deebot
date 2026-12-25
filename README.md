@@ -84,7 +84,7 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
   逻辑放在 `task_state.py` 里可单测。
 - **中文翻译**：`translations/` 下 50 个语言文件来自 HA 官方构建，`zh-Hans` 额外补了新实体的键。
 - **品牌图标**：`brand/icon.png`、`icon@2x.png`，HACS 与设备页面能正常显示。
-- **单测与 CI**：`tests/` 下 `task_state`、`poll_policy`、`packaging` 三组纯逻辑测试 + GitHub Actions（ruff + pytest），改逻辑不再靠肉眼。
+- **单测与 CI**：`tests/` 下 `activity`、`task_state`、`poll_policy`、`packaging` 四组纯逻辑测试 + GitHub Actions（ruff + pytest），改逻辑不再靠肉眼。
 
 ## 安装
 
