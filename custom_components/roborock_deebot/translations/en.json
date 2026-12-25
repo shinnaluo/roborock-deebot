@@ -360,6 +360,7 @@
                 "state": {
                     "battery_temperature_protection": "Battery temperature protection",
                     "battery_temperature_protection_e0": "Temperature protection",
+                    "battery_temperature_protection_2": "Battery temperature protection (secondary)",
                     "battery_under_10": "Battery under 10%",
                     "clean_head_entangled": "Cleaning head entangled",
                     "clean_head_too_hot": "Cleaning head too hot.",

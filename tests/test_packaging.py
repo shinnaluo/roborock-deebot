@@ -183,6 +183,20 @@ def _services_yaml() -> dict:
     return yaml.safe_load((INTEGRATION / "services.yaml").read_text(encoding="utf-8"))
 
 
+def test_dyad_error_options_keep_every_member():
+    """`DyadError.keys()` silently drops one code, like the status mapping did.
+
+    Two members share the display name `battery_temperature_protection`, so the
+    key list has 17 entries while the library reports the member name of all 18.
+    Home Assistant then raised "value not in the list of options provided" on
+    every update while that code was active.
+    """
+    source = (INTEGRATION / "sensor.py").read_text(encoding="utf-8")
+    assert "options=DyadError.keys()" not in source
+    assert "options=DYAD_ERROR_NAMES" in source
+    assert "[error.name for error in DyadError]" in source
+
+
 def test_services_target_the_forked_domain():
     """Every service must let you pick this integration's vacuum entities.
 

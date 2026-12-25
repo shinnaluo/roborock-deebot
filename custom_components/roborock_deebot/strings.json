@@ -360,6 +360,7 @@
         "state": {
           "battery_temperature_protection": "Battery temperature protection",
           "battery_temperature_protection_e0": "[%key:component::roborock::entity::sensor::a01_error::state::temperature_protection%]",
+          "battery_temperature_protection_2": "[%key:component::roborock::entity::sensor::a01_error::state::battery_temperature_protection%]",
           "battery_under_10": "Battery under 10%",
           "clean_head_entangled": "Cleaning head entangled",
           "clean_head_too_hot": "Cleaning head too hot.",

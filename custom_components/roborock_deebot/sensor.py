@@ -68,6 +68,15 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 
 
+# `DyadError.keys()` is keyed by display name, and two members share one:
+# `battery_temperature_protection_2` is displayed as `battery_temperature_protection`,
+# so the key list holds 17 entries while the library maps every code to the
+# member *name* (`DyadError(val).name`, see `roborock.devices.traits.a01`). The
+# 13th code therefore could not be offered as an option, and Home Assistant
+# rejects an option-less state on every update. Take the members directly.
+DYAD_ERROR_NAMES: list[str] = [error.name for error in DyadError]
+
+
 @dataclass(frozen=True, kw_only=True)
 class RoborockSensorDescription(SensorEntityDescription):
     """A class that describes Roborock sensors."""
@@ -334,7 +343,7 @@ DYAD_SENSOR_DESCRIPTIONS: list[RoborockSensorDescriptionA01] = [
         device_class=SensorDeviceClass.ENUM,
         translation_key="a01_error",
         entity_category=EntityCategory.DIAGNOSTIC,
-        options=DyadError.keys(),
+        options=DYAD_ERROR_NAMES,
     ),
     RoborockSensorDescriptionA01(
         key="total_cleaning_time",

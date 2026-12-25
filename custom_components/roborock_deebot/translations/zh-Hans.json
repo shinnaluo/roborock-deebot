@@ -355,6 +355,7 @@
         "state": {
           "battery_temperature_protection": "电池温度保护",
           "battery_temperature_protection_e0": "温度保护",
+          "battery_temperature_protection_2": "电池温度保护（次级）",
           "battery_under_10": "电池电量低于 10%",
           "clean_head_entangled": "清洁头缠绕",
           "clean_head_too_hot": "清洁头过热。",
