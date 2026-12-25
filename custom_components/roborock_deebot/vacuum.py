@@ -273,7 +273,15 @@ class RoborockVacuum(RoborockCoordinatedEntityV1, StateVacuumEntity):
         self, x1: int, y1: int, x2: int, y2: int, repeats: int
     ) -> None:
         """Clean the specified zone."""
-        await self.send(RoborockCommand.APP_ZONED_CLEAN, [[x1, y1, x2, y2, repeats]])
+        # Home Assistant defines repeats as the number of extra passes, so 0
+        # cleans the zone once, while `app_zoned_clean` carries the total
+        # number of passes and the robot only accepts 1 to 3. Passing repeats
+        # straight through therefore sent one pass too few, and 0 was not a
+        # valid value at all. The Q10 implementation below already translates
+        # the same way.
+        await self.send(
+            RoborockCommand.APP_ZONED_CLEAN, [[x1, y1, x2, y2, repeats + 1]]
+        )
 
     @override
     async def async_get_segments(self) -> list[Segment]:

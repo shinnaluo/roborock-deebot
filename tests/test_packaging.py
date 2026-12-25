@@ -284,3 +284,18 @@ def test_translations_do_not_invent_keys(path: Path):
     english = _flatten(json.loads((TRANSLATIONS / "en.json").read_text(encoding="utf-8")))
     other = _flatten(json.loads(path.read_text(encoding="utf-8")))
     assert not (other - english), sorted(other - english)[:10]
+
+
+def test_zoned_cleaning_counts_passes_the_way_the_service_documents():
+    """The service counts extra passes, the protocol counts total passes.
+
+    Home Assistant documents `repeats` as extra passes: 0 cleans the zone once
+    and 2 cleans it three times. `app_zoned_clean` carries the total number of
+    passes and starts at 1, so sending the raw value asked for one pass too
+    few and turned 0 into a value the robot does not accept. The Q10 code path
+    already sends `repeats + 1`.
+    """
+    source = (INTEGRATION / "vacuum.py").read_text(encoding="utf-8")
+    assert "[[x1, y1, x2, y2, repeats]]" not in source
+    assert "[[x1, y1, x2, y2, repeats + 1]]" in source
+    assert "clean_count=repeats + 1" in source
