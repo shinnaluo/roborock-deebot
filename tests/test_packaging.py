@@ -823,6 +823,55 @@ def test_every_v1_trait_write_refreshes_the_coordinator():
     assert not offenders, f"writes that never refresh the coordinator: {offenders}"
 
 
+def test_every_vacuum_command_reports_the_new_state():
+    """A vacuum command changes device state, so the entity must report it.
+
+    The Q7 pushes nothing: `Q7PropertiesApi.start_clean` and friends only send a
+    command, and every value the card shows (`activity`, `fan_speed`) is read
+    from `coordinator.data`, which is polled once a minute
+    (`A01_UPDATE_INTERVAL`). Without a refresh the card keeps showing "docked"
+    for up to a minute after "start", which reads as "the button did nothing"
+    and invites a second press. The V1 entity routes its commands through
+    `send()`, which already refreshes the coordinator; the Q10 entity is exempt
+    because it subscribes to a push-based trait in `async_added_to_hass`.
+    """
+    commands = (
+        "async_start",
+        "async_pause",
+        "async_stop",
+        "async_return_to_base",
+        "async_clean_spot",
+        "async_locate",
+        "async_set_fan_speed",
+    )
+    text = (INTEGRATION / "vacuum.py").read_text(encoding="utf-8")
+    offenders = []
+    for cls in [n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.ClassDef)]:
+        if "add_update_listener" in {
+            child.func.attr
+            for child in ast.walk(cls)
+            if isinstance(child, ast.Call)
+            and isinstance(child.func, ast.Attribute)
+        }:
+            continue
+        for item in cls.body:
+            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if item.name not in commands:
+                continue
+            body = ast.get_source_segment(text, item) or ""
+            # Unsupported commands are a single raise and touch no device state.
+            if "ServiceNotSupported" in body and "await" not in body:
+                continue
+            if any(
+                marker in body
+                for marker in ("async_request_refresh", "async_refresh", "self.send(")
+            ):
+                continue
+            offenders.append(f"{cls.name}.{item.name}")
+    assert not offenders, f"vacuum commands that never report the new state: {offenders}"
+
+
 # Values reported by `VacuumModes` (V1), `SCWindMapping` (Q7) and `YXFanLevel`
 # (Q10) in python-roborock 7.26.1. A value that reaches the vacuum card without
 # a state translation is rendered as the raw lowercase token.

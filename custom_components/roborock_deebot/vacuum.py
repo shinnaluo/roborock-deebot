@@ -450,6 +450,7 @@ class RoborockQ7Vacuum(RoborockCoordinatedEntityB01Q7, StateVacuumEntity):
                     "command": "start_clean",
                 },
             ) from err
+        await self.coordinator.async_request_refresh()
 
     @override
     async def async_pause(self) -> None:
@@ -464,6 +465,7 @@ class RoborockQ7Vacuum(RoborockCoordinatedEntityB01Q7, StateVacuumEntity):
                     "command": "pause_clean",
                 },
             ) from err
+        await self.coordinator.async_request_refresh()
 
     @override
     async def async_stop(self, **kwargs: Any) -> None:
@@ -478,6 +480,7 @@ class RoborockQ7Vacuum(RoborockCoordinatedEntityB01Q7, StateVacuumEntity):
                     "command": "stop_clean",
                 },
             ) from err
+        await self.coordinator.async_request_refresh()
 
     @override
     async def async_return_to_base(self, **kwargs: Any) -> None:
@@ -492,6 +495,7 @@ class RoborockQ7Vacuum(RoborockCoordinatedEntityB01Q7, StateVacuumEntity):
                     "command": "return_to_dock",
                 },
             ) from err
+        await self.coordinator.async_request_refresh()
 
     @override
     async def async_locate(self, **kwargs: Any) -> None:
@@ -506,6 +510,7 @@ class RoborockQ7Vacuum(RoborockCoordinatedEntityB01Q7, StateVacuumEntity):
                     "command": "find_me",
                 },
             ) from err
+        await self.coordinator.async_request_refresh()
 
     @override
     async def async_set_fan_speed(self, fan_speed: str, **kwargs: Any) -> None:
@@ -530,6 +535,7 @@ class RoborockQ7Vacuum(RoborockCoordinatedEntityB01Q7, StateVacuumEntity):
                     "command": "set_fan_speed",
                 },
             ) from err
+        await self.coordinator.async_request_refresh()
 
     @override
     async def async_send_command(
