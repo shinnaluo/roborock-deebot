@@ -40,7 +40,6 @@ from .entity import (
     RoborockCoordinatedEntityA01,
     RoborockCoordinatedEntityB01Q10,
     RoborockCoordinatedEntityV1,
-    RoborockEntityV1,
 )
 from .models import DeviceState
 
@@ -263,7 +262,7 @@ async def async_setup_entry(
     )
 
 
-class RoborockSwitch(RoborockEntityV1, SwitchEntity):
+class RoborockSwitch(RoborockCoordinatedEntityV1, SwitchEntity):
     """A class to toggle Roborock device functionality with a coordinator."""
 
     entity_description: RoborockSwitchDescription
@@ -277,16 +276,12 @@ class RoborockSwitch(RoborockEntityV1, SwitchEntity):
     ) -> None:
         """Initialize the entity."""
         self.entity_description = entity_description
+        self._trait = trait
         super().__init__(
             unique_id,
-            (
-                coordinator.device_info
-                if not entity_description.is_dock_entity
-                else coordinator.dock_device_info
-            ),
-            coordinator.properties_api.command,
+            coordinator,
+            is_dock_entity=entity_description.is_dock_entity,
         )
-        self._trait = trait
 
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
@@ -298,6 +293,11 @@ class RoborockSwitch(RoborockEntityV1, SwitchEntity):
                 translation_domain=DOMAIN,
                 translation_key="update_options_failed",
             ) from err
+        # The trait updates itself optimistically, but these switches live in the
+        # slow trait group, so nothing writes the new state to Home Assistant
+        # until the next poll. Ask for a refresh so the toggle shows up now
+        # instead of looking like the press did nothing.
+        await self.coordinator.async_request_refresh()
 
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
@@ -309,6 +309,9 @@ class RoborockSwitch(RoborockEntityV1, SwitchEntity):
                 translation_domain=DOMAIN,
                 translation_key="update_options_failed",
             ) from err
+        # See async_turn_off: the trait updates optimistically, the refresh is
+        # what makes Home Assistant re-read it.
+        await self.coordinator.async_request_refresh()
 
     @property
     @override

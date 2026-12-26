@@ -243,6 +243,46 @@ def test_every_button_press_refreshes_the_coordinator():
     assert not missing, f"async_press without a refresh at lines {missing}"
 
 
+def test_every_switch_toggle_reports_its_new_state():
+    """A toggle changes device state, so the entity must report it.
+
+    The four V1 settings switches are backed by traits that update themselves
+    optimistically (`ChildLockTrait.enable` just sets `lock_status = 1`) without
+    notifying Home Assistant, and those traits sit in the slow polling group
+    (10 minutes). A toggle that neither requests a refresh nor writes its own
+    state therefore leaves the UI on the old value, which reads as "the press
+    did nothing" and invites a second press. Classes that subscribe to a trait
+    update listener in `async_added_to_hass` (the Q10 traits push their state)
+    are exempt.
+    """
+    text = (INTEGRATION / "switch.py").read_text(encoding="utf-8")
+    problems = []
+    for cls in [
+        node for node in ast.walk(ast.parse(text)) if isinstance(node, ast.ClassDef)
+    ]:
+        methods = {
+            node.name: ast.get_source_segment(text, node) or ""
+            for node in cls.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        toggles = [name for name in ("async_turn_on", "async_turn_off") if name in methods]
+        if not toggles:
+            continue
+        if "add_update_listener" in methods.get("async_added_to_hass", ""):
+            continue
+        for name in toggles:
+            if not any(
+                marker in methods[name]
+                for marker in (
+                    "async_request_refresh",
+                    "async_write_ha_state",
+                    "self.send(",
+                )
+            ):
+                problems.append(f"{cls.name}.{name}")
+    assert not problems, f"toggle handlers that never report the new state: {problems}"
+
+
 def test_upstream_metadata_leftovers_are_gone():
     """`package.yaml` and `project.inlang.json` described the component wrongly."""
     for name in ("package.yaml", "project.inlang.json"):
