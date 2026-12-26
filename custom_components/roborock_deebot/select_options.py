@@ -28,6 +28,19 @@ def options_with_current(options: list[str], current: str | None) -> list[str]:
     return [*options, current]
 
 
+def options_without(options: list[str], excluded: str) -> list[str]:
+    """Return the options minus a member the device never accepts.
+
+    ``python-roborock`` keeps an ``unknown`` member in some ``keys()``-based
+    option lists so an unset value can round-trip; the dust collection mode
+    uses ``-9999`` for it. It is not a setting a device takes, so offering it
+    only lets a user send the sentinel back. The reported value still re-enters
+    the list through :func:`options_with_current`, so an unknown state stays
+    visible instead of being hidden by Home Assistant.
+    """
+    return [option for option in options if option != excluded]
+
+
 def water_mode_code(
     name: str, mapping: dict[int, str], extra: dict[str, int] | None = None
 ) -> int:

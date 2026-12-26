@@ -361,6 +361,58 @@ def test_mop_intensity_translation_covers_smart_water():
         assert "smart_water" in states, f"{name} 缺少智能水量文案"
 
 
+DUST_COLLECTION_MODE_NAMES = ["unknown", "smart", "light", "balanced", "max"]
+
+
+def test_dust_collection_mode_translation_covers_every_member():
+    """`RoborockDockDustCollectionModeCode.keys()` lists five display names.
+
+    `value_fn` returns `mode.name` and the option list is built from `keys()`,
+    so every member needs a string. `unknown` (-9999) is the library's sentinel
+    for an unset value: it is not offered as a choice any more, but a dock that
+    reports it still shows the state, so it keeps its string too. The list is
+    hardcoded here because the tests run without the roborock library.
+    """
+    for path in (
+        INTEGRATION / "strings.json",
+        TRANSLATIONS / "en.json",
+        TRANSLATIONS / "zh-Hans.json",
+        TRANSLATIONS / "zh-Hant.json",
+    ):
+        states = json.loads(path.read_text(encoding="utf-8"))["entity"]["select"][
+            "dust_collection_mode"
+        ]["state"]
+        missing = [member for member in DUST_COLLECTION_MODE_NAMES if member not in states]
+        assert not missing, f"{path.name} 缺少集尘模式文案: {missing}"
+
+
+def test_dust_collection_mode_options_skip_the_unknown_sentinel():
+    """The picker must not offer `unknown`, which sends `mode: -9999`.
+
+    `keys()` includes the sentinel so an unset value can round-trip, but the
+    dock does not accept -9999 as a mode. `options_lambda` therefore filters it
+    out through `options_without`; the reported value re-enters the list via
+    `options_with_current`, so an unknown state stays visible.
+    """
+    text = (INTEGRATION / "select.py").read_text(encoding="utf-8")
+    description = None
+    for node in ast.walk(ast.parse(text)):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+            continue
+        if node.func.id != "RoborockSelectDescription":
+            continue
+        keywords = {keyword.arg: keyword.value for keyword in node.keywords}
+        key_node = keywords.get("key")
+        if isinstance(key_node, ast.Constant) and key_node.value == "dust_collection_mode":
+            description = keywords.get("options_lambda")
+            break
+    assert description is not None, "select.py 找不到 dust_collection_mode 描述"
+    segment = ast.get_source_segment(text, description) or ""
+    assert "options_without" in segment, "集尘模式应过滤 unknown 哨兵"
+    assert "DUST_COLLECTION_MODE_SENTINEL" in segment, "哨兵取值应来自库枚举而非硬编码"
+
+
+
 # A01 washer selects take their option list from `enum_class.keys()`, i.e. the
 # library's display names, and `current_option` returns `value.name` from
 # `convert_zeo_value`, so both sides speak the same names.  The state tables

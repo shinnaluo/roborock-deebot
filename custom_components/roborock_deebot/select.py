@@ -55,7 +55,7 @@ from .entity import (
     RoborockCoordinatedEntityB01Q10,
     RoborockCoordinatedEntityV1,
 )
-from .select_options import options_with_current, water_mode_code
+from .select_options import options_with_current, options_without, water_mode_code
 
 PARALLEL_UPDATES = 0
 
@@ -67,6 +67,10 @@ _LOGGER = logging.getLogger(__name__)
 UNLISTED_WATER_MODE_CODES: dict[str, int] = {
     WaterModes.SMART_WATER.display_name: WaterModes.SMART_WATER.code
 }
+
+# The `unknown` member of `RoborockDockDustCollectionModeCode` maps to -9999 and
+# only exists so an unset value can round-trip; it is not a mode a dock takes.
+DUST_COLLECTION_MODE_SENTINEL: str = RoborockDockDustCollectionModeCode.unknown.display_name
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -207,8 +211,15 @@ SELECT_DESCRIPTIONS: list[RoborockSelectDescription] = [
             mode.name if (mode := api.dust_collection_mode.mode) is not None else None  # type: ignore[union-attr]
         ),
         entity_category=EntityCategory.CONFIG,
+        # `keys()` carries the library's `unknown` sentinel (-9999) for an
+        # unset value; a device never takes it as a mode, so it stays out of
+        # the picker. A dock that reports it still shows the state, because
+        # `options_with_current` appends the reported value.
         options_lambda=lambda api: (
-            RoborockDockDustCollectionModeCode.keys()
+            options_without(
+                RoborockDockDustCollectionModeCode.keys(),
+                DUST_COLLECTION_MODE_SENTINEL,
+            )
             if api.dust_collection_mode is not None
             else None
         ),

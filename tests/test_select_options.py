@@ -69,3 +69,31 @@ def test_water_mode_code_raises_for_an_unknown_name(select_options):
     """A name that is neither mapped nor listed stays an error, as before."""
     with pytest.raises(KeyError):
         select_options.water_mode_code("smart_water", SLIDER_MAPPING)
+
+
+DUST_COLLECTION_KEYS = ["unknown", "smart", "light", "balanced", "max"]
+
+
+def test_options_without_drops_the_sentinel_and_keeps_the_order(select_options):
+    """The dust collection mode sentinel must not be offered as a choice."""
+    assert select_options.options_without(DUST_COLLECTION_KEYS, "unknown") == [
+        "smart",
+        "light",
+        "balanced",
+        "max",
+    ]
+
+
+def test_options_without_does_not_touch_the_input_list(select_options):
+    """The library returns a fresh list each call, but stay side-effect free."""
+    options = select_options.options_without(DUST_COLLECTION_KEYS, "unknown")
+    assert DUST_COLLECTION_KEYS == ["unknown", "smart", "light", "balanced", "max"]
+    assert options is not DUST_COLLECTION_KEYS
+
+
+def test_an_unknown_state_still_reappears_in_the_options(select_options):
+    """A dock that reports the sentinel keeps a selectable "unknown" entry."""
+    offered = select_options.options_without(DUST_COLLECTION_KEYS, "unknown")
+    assert select_options.options_with_current(offered, "unknown")[-1] == "unknown"
+    assert len(select_options.options_with_current(offered, "unknown")) == 5
+
