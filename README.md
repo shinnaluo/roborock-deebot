@@ -14,8 +14,9 @@
 
 1.3.x 建立在 `blka/homeassistant-roborock` 之上，用的是 `python-roborock` 2.61.0 的旧客户端 API
 （`RoborockClientV1` / `RoborockMqttClient` / `CacheableAttribute`）。这套 API 在上游 v7 里已被整体删除，
-而官方 `roborock` 集成固定在 7.26.1 —— 2.0.0 的做法是直接站在官方组件上，库版本与官方完全一致
-（`python-roborock==7.26.1`、`vacuum-map-parser-roborock==0.1.5`），因此可以和内置集成同时安装。
+而官方 `roborock` 集成固定在 7.26.1 —— 2.0.0 的做法是直接站在官方组件上，本仓
+`manifest.json` 声明 `python-roborock>=7.26.1`、`vacuum-map-parser-roborock>=0.1.5`（2.0.2 从 `==` 改成
+`>=`），与内置组件锁的 `==7.26.1` 求交仍是 7.26.1，因此可以和内置集成同时安装。
 
 | 维度 | 1.3.x（旧地基） | 2.0.0（traits 架构） |
 | --- | --- | --- |
