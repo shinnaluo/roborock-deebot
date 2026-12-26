@@ -7,6 +7,7 @@ vacuum state string disappeared at runtime once the domain changed.
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -215,6 +216,31 @@ def test_component_modules_compile():
     """
     for path in sorted(INTEGRATION.glob("*.py")):
         compile(path.read_text(encoding="utf-8"), str(path), "exec")
+
+
+def test_every_button_press_refreshes_the_coordinator():
+    """A press changes device state, so the button must ask for a refresh.
+
+    `ConsumableTrait.reset_consumable` refreshes the trait's own values but
+    never notifies Home Assistant, and the consumable buttons are based on
+    `RoborockEntityV1` rather than `CoordinatorEntity`, so a press that does not
+    request a refresh leaves the sibling wear sensors on their previous value
+    until the next poll. `RoborockResolveDockErrorButtonEntity` already refreshes
+    itself; this keeps the other press paths from drifting away from it.
+    """
+    text = (INTEGRATION / "button.py").read_text(encoding="utf-8")
+    presses = [
+        node
+        for node in ast.walk(ast.parse(text))
+        if isinstance(node, ast.AsyncFunctionDef) and node.name == "async_press"
+    ]
+    assert presses, "button.py should define async_press handlers"
+    missing = []
+    for node in presses:
+        segment = ast.get_source_segment(text, node) or ""
+        if "async_request_refresh" not in segment and "async_refresh" not in segment:
+            missing.append(node.lineno)
+    assert not missing, f"async_press without a refresh at lines {missing}"
 
 
 def test_upstream_metadata_leftovers_are_gone():

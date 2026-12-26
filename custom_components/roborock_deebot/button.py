@@ -258,6 +258,9 @@ class RoborockButtonEntity(RoborockEntityV1, ButtonEntity):
         )
         self.entity_description = entity_description
         self._consumable = coordinator.properties_api.consumables
+        # The base class is `RoborockEntityV1`, which is not a
+        # `CoordinatorEntity`, so a press has no refresh hook of its own.
+        self._coordinator = coordinator
 
     @override
     async def async_press(self) -> None:
@@ -275,6 +278,12 @@ class RoborockButtonEntity(RoborockEntityV1, ButtonEntity):
                     "command": "RESET_CONSUMABLE",
                 },
             ) from err
+        # `ConsumableTrait.reset_consumable` refreshes the trait's own values,
+        # but nothing tells Home Assistant to write the new state out. The
+        # consumable sensors read the same trait, so without this they keep
+        # showing the old wear counter until the next poll (30s local, 60s
+        # cloud), which reads as "the reset did not work".
+        await self._coordinator.async_request_refresh()
 
 
 class RoborockResolveDockErrorButtonEntity(RoborockCoordinatedEntityV1, ButtonEntity):
@@ -342,6 +351,9 @@ class RoborockRoutineButtonEntity(RoborockEntity, ButtonEntity):
     async def async_press(self, **kwargs: Any) -> None:
         """Press the button."""
         await self._coordinator.execute_routines(self._routine_id)
+        # Starting a routine changes the vacuum state right away; ask for a
+        # refresh so the vacuum entity does not wait for the next poll.
+        await self._coordinator.async_request_refresh()
 
 
 class RoborockButtonEntityA01(RoborockCoordinatedEntityA01, ButtonEntity):
@@ -410,3 +422,4 @@ class RoborockQ10EmptyDustbinButtonEntity(
                     "command": "empty_dustbin",
                 },
             ) from err
+        await self.coordinator.async_request_refresh()
