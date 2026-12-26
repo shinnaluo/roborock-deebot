@@ -45,3 +45,9 @@ def task_state():
 def activity():
     """Return the vacuum activity mapping module."""
     return _load_pure_module("activity")
+
+
+@pytest.fixture(scope="session")
+def select_options():
+    """Return the select option-list module."""
+    return _load_pure_module("select_options")

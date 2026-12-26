@@ -20,6 +20,7 @@ from roborock.data import (
     ZeoSoftenerType,
     ZeoSpin,
     ZeoTemperature,
+    WaterModes,
 )
 from roborock.data.b01_q7.b01_q7_code_mappings import CleanRepeatMapping
 from roborock.data.b01_q10.b01_q10_code_mappings import YXCleanType
@@ -54,10 +55,18 @@ from .entity import (
     RoborockCoordinatedEntityB01Q10,
     RoborockCoordinatedEntityV1,
 )
+from .select_options import options_with_current, water_mode_code
 
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
+
+# Water modes `water_mode_name` resolves but `water_mode_options` does not
+# offer: the slider range list stops at the eight ranges, while a device that
+# has "smart water" enabled reports 210. See `select_options.py`.
+UNLISTED_WATER_MODE_CODES: dict[str, int] = {
+    WaterModes.SMART_WATER.display_name: WaterModes.SMART_WATER.code
+}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -166,8 +175,13 @@ SELECT_DESCRIPTIONS: list[RoborockSelectDescription] = [
             if api.status.water_mode_options
             else None
         ),
+        # `water_mode_name` also resolves the smart water code (210), which the
+        # slider range list does not offer, so fall back to the code the library
+        # knows for a mode that only shows up because the device reports it.
         parameter_lambda=lambda key, api: [
-            {v: k for k, v in api.status.water_mode_mapping.items()}[key]
+            water_mode_code(
+                key, api.status.water_mode_mapping, UNLISTED_WATER_MODE_CODES
+            )
         ],
     ),
     RoborockSelectDescription(
@@ -390,6 +404,17 @@ class RoborockSelectEntity(RoborockCoordinatedEntityV1, SelectEntity):
         )
         self._attr_options = options
 
+    @property
+    @override
+    def options(self) -> list[str]:
+        """Return the options, including any value the device is reporting.
+
+        `SelectEntity.state` is None whenever the current value is not in the
+        option list, so a mode the library resolves but does not offer (smart
+        water on slider devices) would otherwise read as "unknown".
+        """
+        return options_with_current(self._attr_options, self.current_option)
+
     @override
     async def async_select_option(self, option: str) -> None:
         """Set the option."""
@@ -433,6 +458,19 @@ class RoborockCleaningModeSelectEntity(RoborockCoordinatedEntityV1, SelectEntity
     def current_option(self) -> str | None:
         """Get the current high-level cleaning mode."""
         return self._status_trait.current_cleaning_mode_name
+
+    @property
+    @override
+    def options(self) -> list[str]:
+        """Return the options, including the mode the device is actually in.
+
+        `get_cleaning_mode_options` only offers custom/smart mode when the
+        device advertises the matching feature, while `get_current_cleaning_mode`
+        classifies them from the raw settings either way. A robot put into one of
+        them from the app would therefore read as "unknown", so keep the reported
+        value in the list.
+        """
+        return options_with_current(self._attr_options, self.current_option)
 
     @override
     async def async_select_option(self, option: str) -> None:
