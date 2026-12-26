@@ -785,3 +785,36 @@ def test_every_v1_trait_write_refreshes_the_coordinator():
                     continue
                 offenders.append(f"{name}:{item.lineno} {node.name}.{item.name}")
     assert not offenders, f"writes that never refresh the coordinator: {offenders}"
+
+
+# Values reported by `VacuumModes` (V1), `SCWindMapping` (Q7) and `YXFanLevel`
+# (Q10) in python-roborock 7.26.1. A value that reaches the vacuum card without
+# a state translation is rendered as the raw lowercase token.
+VACUUM_FAN_SPEEDS = (
+    "gentle",
+    "off",
+    "quiet",
+    "balanced",
+    "turbo",
+    "max",
+    "max_plus",
+    "off_raise_main_brush",
+    "custom",
+    "smart_mode",
+)
+
+
+def test_vacuum_fan_speeds_have_state_translations():
+    """`entity.vacuum.<domain>.state_attributes.fan_speed.state` covers them."""
+    primary = (
+        INTEGRATION / "strings.json",
+        TRANSLATIONS / "en.json",
+        TRANSLATIONS / "zh-Hans.json",
+        TRANSLATIONS / "zh-Hant.json",
+    )
+    for path in primary:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        segment = data["entity"]["vacuum"]["roborock_deebot"]["state_attributes"]
+        states = segment["fan_speed"]["state"]
+        missing = [value for value in VACUUM_FAN_SPEEDS if value not in states]
+        assert not missing, f"{path.name} misses fan speed states: {missing}"
