@@ -195,12 +195,13 @@
           "drain": "排水",
           "dry": "烘干",
           "heavy": "重",
+          "null": "未知",
           "pre_wash": "预洗",
           "rinse_spin": "漂洗并脱水",
           "spin": "脱水",
+          "treatment": "护理",
           "wash": "洗涤",
-          "wash_and_dry": "洗涤并烘干",
-          "treatment": "护理"
+          "wash_and_dry": "洗涤并烘干"
         }
       },
       "mop_intensity": {
@@ -240,22 +241,9 @@
       "program": {
         "name": "洗涤程序",
         "state": {
-          "gentle": "柔和",
-          "intensive": "密集",
-          "new_clothes": "新衣服",
-          "shirts": "衬衫",
-          "silk": "丝绸",
-          "socks": "袜子",
-          "sportswear": "运动服",
-          "standard": "标准",
-          "t_shirts": "T 恤",
-          "towels": "毛巾",
-          "twenty_c": "20°C",
-          "underwear": "内衣",
-          "warming": "加热",
-          "wool": "羊毛",
           "air_refresh": "空气洗",
           "anti_allergen": "抗过敏",
+          "anti_mite": "除螨",
           "anti_mites": "除螨",
           "baby_care": "婴儿护理",
           "bath_towel": "浴巾",
@@ -270,9 +258,13 @@
           "down_clean": "羽绒洗",
           "exo_40_60": "Exo 40/60",
           "flax": "亚麻",
+          "gentle": "柔和",
+          "intensive": "密集",
           "jeans": "牛仔",
           "mixing": "混合洗",
+          "new_clothes": "新衣服",
           "night": "夜间洗",
+          "null": "未知",
           "outdoor_jackets": "冲锋衣",
           "outdoors": "户外",
           "panties": "内裤",
@@ -283,17 +275,29 @@
           "rinse_and_spin": "漂洗并脱水",
           "sanitize": "除菌",
           "season": "换季",
+          "shirts": "衬衫",
+          "silk": "丝绸",
           "small_things": "小件",
           "small_things_drying": "小件烘干",
           "soaking": "浸泡洗",
+          "socks": "袜子",
+          "spin": "脱水",
           "sport_shoes": "运动鞋",
+          "sportswear": "运动服",
           "stain_removal": "去渍",
+          "standard": "标准",
           "steam_care": "蒸汽护理",
           "suit": "西装",
           "summer_quilt": "夏被",
           "synthetics": "化纤",
+          "t_shirts": "T 恤",
           "timed_drying": "定时烘干",
+          "towels": "毛巾",
+          "twenty_c": "20°C",
+          "underwear": "内衣",
+          "warming": "加热",
           "wind_breaker": "防风衣",
+          "wool": "羊毛",
           "yoga": "瑜伽服"
         }
       },
@@ -324,9 +328,11 @@
         "name": "旋转级别",
         "state": {
           "high": "1000 转/分",
+          "low": "低速",
           "max": "1400 转/分",
           "mid": "800 转/分",
           "none": "默认",
+          "null": "未知",
           "very_high": "1200 转/分",
           "very_low": "600 转/分"
         }
@@ -334,13 +340,20 @@
       "temperature": {
         "name": "水温",
         "state": {
+          "30": "30°C",
           "40": "40°C",
           "60": "60°C",
           "90": "90°C",
           "auto": "自动",
           "cold": "冷",
-          "30": "30°C",
-          "null": "未知"
+          "high": "高温",
+          "low": "低温",
+          "max": "最高温",
+          "medium": "中温",
+          "ninety_c": "90°C",
+          "normal": "常温水",
+          "null": "未知",
+          "twenty_c": "20°C"
         }
       },
       "water_flow": {

@@ -335,6 +335,133 @@ def test_mop_intensity_translation_covers_smart_water():
         assert "smart_water" in states, f"{name} 缺少智能水量文案"
 
 
+# A01 washer selects take their option list from `enum_class.keys()`, i.e. the
+# library's display names, and `current_option` returns `value.name` from
+# `convert_zeo_value`, so both sides speak the same names.  The state tables
+# were carried over from a library version whose temperature enum was
+# `30/40/60/90/auto/cold`, so the current names had no strings at all.
+ZEO_SELECT_OPTIONS = {
+    "drying_mode": ["iron", "none", "quick", "store"],
+    "detergent_type": ["empty", "high", "low", "medium"],
+    "mode": ["dry", "null", "treatment", "wash", "wash_and_dry"],
+    "program": [
+        "air_refresh",
+        "anti_allergen",
+        "anti_mite",
+        "baby_care",
+        "bath_towel",
+        "bedding",
+        "boiling_wash",
+        "bra",
+        "cotton_linen",
+        "custom",
+        "deep_self_clean",
+        "descaling",
+        "down",
+        "down_clean",
+        "exo_40_60",
+        "flax",
+        "gentle",
+        "intensive",
+        "jeans",
+        "mixing",
+        "new_clothes",
+        "night",
+        "null",
+        "outdoor_jackets",
+        "outdoors",
+        "panties",
+        "pet_care",
+        "quick",
+        "quilt_drying",
+        "rack_drying",
+        "rinse_and_spin",
+        "sanitize",
+        "season",
+        "shirts",
+        "silk",
+        "small_things",
+        "small_things_drying",
+        "soaking",
+        "socks",
+        "spin",
+        "sport_shoes",
+        "sportswear",
+        "stain_removal",
+        "standard",
+        "steam_care",
+        "suit",
+        "summer_quilt",
+        "synthetics",
+        "t_shirts",
+        "timed_drying",
+        "towels",
+        "twenty_c",
+        "underwear",
+        "warming",
+        "wind_breaker",
+        "wool",
+        "yoga",
+    ],
+    "rinse_times": ["high", "low", "max", "mid", "min", "none"],
+    "softener_type": ["empty", "high", "low", "medium"],
+    "spin_level": [
+        "high",
+        "low",
+        "max",
+        "mid",
+        "none",
+        "null",
+        "very_high",
+        "very_low",
+    ],
+    "temperature": [
+        "high",
+        "low",
+        "max",
+        "medium",
+        "ninety_c",
+        "normal",
+        "null",
+        "twenty_c",
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    ("translation_key", "options"),
+    sorted(ZEO_SELECT_OPTIONS.items()),
+    ids=sorted(ZEO_SELECT_OPTIONS),
+)
+def test_zeo_select_translations_cover_every_option(
+    translation_key: str, options: list[str]
+) -> None:
+    """Every washer select option needs a string in each primary language.
+
+    Home Assistant falls back to the raw option string, so a `temperature`
+    select on a Zeo washer offered `normal/low/medium/high/max/twenty_c/ninety_c`
+    while the translation table only knew `30/40/60/90` — seven of the eight
+    options showed the bare enum name in every language, including Chinese.
+    The lists are hardcoded because the tests run without the roborock library;
+    they mirror `enum_class.keys()` of the eight `RoborockSelectDescriptionA01`
+    entries in `select.py`.
+    """
+    for name in (
+        "strings.json",
+        "translations/en.json",
+        "translations/zh-Hans.json",
+        "translations/zh-Hant.json",
+    ):
+        data = json.loads(
+            (REPO_ROOT / "custom_components" / "roborock_deebot" / name).read_text(
+                encoding="utf-8"
+            )
+        )
+        states = data["entity"]["select"][translation_key]["state"]
+        missing = [option for option in options if option not in states]
+        assert not missing, f"{name}: {translation_key} 缺少 {missing}"
+
+
 def test_services_target_the_forked_domain():
     """Every service must let you pick this integration's vacuum entities.
 

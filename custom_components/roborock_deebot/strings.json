@@ -200,6 +200,7 @@
           "drain": "Drain",
           "dry": "Dry",
           "heavy": "Heavy",
+          "null": "Unknown",
           "pre_wash": "Pre-wash",
           "rinse_spin": "Rinse & spin",
           "spin": "Spin",
@@ -247,6 +248,7 @@
         "state": {
           "air_refresh": "Air refresh",
           "anti_allergen": "Anti-allergen",
+          "anti_mite": "Anti-mites",
           "anti_mites": "Anti-mites",
           "baby_care": "Baby care",
           "bath_towel": "Bath towel",
@@ -267,6 +269,7 @@
           "mixing": "Mixed",
           "new_clothes": "New clothes",
           "night": "Night",
+          "null": "Unknown",
           "outdoor_jackets": "Outdoor jackets",
           "outdoors": "Outdoors",
           "panties": "Panties",
@@ -283,6 +286,7 @@
           "small_things_drying": "Small things drying",
           "soaking": "[%key:component::roborock::entity::sensor::zeo_state::state::soaking%]",
           "socks": "Socks",
+          "spin": "Spin",
           "sport_shoes": "Sport shoes",
           "sportswear": "Sportswear",
           "stain_removal": "Stain removal",
@@ -329,9 +333,11 @@
         "name": "Spin level",
         "state": {
           "high": "1000 RPM",
+          "low": "Low",
           "max": "1400 RPM",
           "mid": "800 RPM",
           "none": "Default",
+          "null": "Unknown",
           "very_high": "1200 RPM",
           "very_low": "600 RPM"
         }
@@ -345,7 +351,14 @@
           "90": "90°C",
           "auto": "[%key:common::state::auto%]",
           "cold": "Cold",
-          "null": "[%key:component::roborock::entity::sensor::status::state::unknown%]"
+          "high": "High",
+          "low": "Low",
+          "max": "Max",
+          "medium": "Medium",
+          "ninety_c": "90°C",
+          "normal": "Normal",
+          "null": "[%key:component::roborock::entity::sensor::status::state::unknown%]",
+          "twenty_c": "20°C"
         }
       },
       "water_flow": {

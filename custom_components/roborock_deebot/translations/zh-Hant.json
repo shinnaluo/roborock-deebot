@@ -200,6 +200,7 @@
                     "drain": "\u6392\u6c34",
                     "dry": "\u70d8\u4e7e",
                     "heavy": "\u91cd\u5ea6",
+                    "null": "\u672a\u77e5",
                     "pre_wash": "\u9810\u6d17",
                     "rinse_spin": "\u6e05\u6d17\u8207\u812b\u6c34",
                     "spin": "\u812b\u6c34",
@@ -247,6 +248,7 @@
                 "state": {
                     "air_refresh": "\u7a7a\u6c23\u6e05\u65b0",
                     "anti_allergen": "\u6297\u904e\u654f\u539f",
+                    "anti_mite": "\u9632\u87ce",
                     "anti_mites": "\u9632\u87ce",
                     "baby_care": "\u5b30\u5152\u8b77\u7406",
                     "bath_towel": "\u6d74\u5dfe",
@@ -267,6 +269,7 @@
                     "mixing": "\u6df7\u5408",
                     "new_clothes": "\u65b0\u8863\u670d",
                     "night": "\u591c\u9593",
+                    "null": "\u672a\u77e5",
                     "outdoor_jackets": "\u6236\u5916\u593e\u514b",
                     "outdoors": "\u6236\u5916",
                     "panties": "\u5973\u6027\u5167\u8932",
@@ -283,6 +286,7 @@
                     "small_things_drying": "\u5c0f\u7269\u4ef6\u667e\u4e7e",
                     "soaking": "\u6d78\u6ce1\u4e2d",
                     "socks": "\u896a\u5b50",
+                    "spin": "\u812b\u6c34",
                     "sport_shoes": "\u904b\u52d5\u978b",
                     "sportswear": "\u904b\u52d5\u670d",
                     "stain_removal": "\u53bb\u9664\u6c61\u6f2c",
@@ -329,9 +333,11 @@
                 "name": "\u812b\u6c34\u7b49\u7d1a",
                 "state": {
                     "high": "1000 RPM",
+                    "low": "\u4f4e\u901f",
                     "max": "1400 RPM",
                     "mid": "800 RPM",
                     "none": "\u9810\u8a2d",
+                    "null": "\u672a\u77e5",
                     "very_high": "1200 RPM",
                     "very_low": "600 RPM"
                 }
@@ -345,7 +351,14 @@
                     "90": "90\u00b0C",
                     "auto": "\u81ea\u52d5",
                     "cold": "\u51b7\u6d17",
-                    "null": "\u672a\u77e5"
+                    "high": "\u9ad8\u6eab",
+                    "low": "\u4f4e\u6eab",
+                    "max": "\u6700\u9ad8\u6eab",
+                    "medium": "\u4e2d\u6eab",
+                    "ninety_c": "90\u00b0C",
+                    "normal": "\u5e38\u6eab\u6c34",
+                    "null": "\u672a\u77e5",
+                    "twenty_c": "20\u00b0C"
                 }
             },
             "water_flow": {
