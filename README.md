@@ -51,7 +51,7 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
   状态文案（清扫中、回充、错误码、风量档位）会全部退回到原始英文键。
 - **`manifest.json` 里的 `homeassistant` 键**：它不是 manifest 的合法字段，hassfest 会判失败；版本门槛只该写在 `hacs.json`。
 - **旧条目迁移失败不再抛裸 `KeyError`**：1.3.x 留下的条目现在会明确提示「请删除后重新添加」。
-- **单测不再需要装 Home Assistant**：`conftest.py` 直接按文件加载纯逻辑模块，CI 的 tests job 只装 pytest 也能跑；
+- **单测不再需要装 Home Assistant**：`conftest.py` 直接按文件加载纯逻辑模块，CI 的 tests job 只装 pytest + pyyaml（`services.yaml` 校验要用）也能跑；
   新增 `poll_policy` 11 项断言与 `packaging` 校验（manifest 字段、翻译键一致性、真空状态键前缀）。
 
 ## 2.0.2：修掉审计出来的问题
