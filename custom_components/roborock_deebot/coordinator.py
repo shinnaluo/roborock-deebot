@@ -211,7 +211,13 @@ class RoborockDataUpdateCoordinator(DataUpdateCoordinator[DeviceState | None]):
                 translation_key="update_data_fail",
             ) from err
 
-        self._last_home_update_attempt = dt_util.utcnow()
+        # Backdate the map attempt by one floor so the first refresh is not
+        # swallowed: `last_update_state` starts out as None, so the very first
+        # poll always counts as a state change, and the state-change path is
+        # gated by `V1_MAP_REFRESH_MIN_INTERVAL`. Recording "now" here would keep
+        # that first change inside the floor and drop it, leaving a docked robot
+        # without a map until it happens to change state again.
+        self._last_home_update_attempt = dt_util.utcnow() - V1_MAP_REFRESH_MIN_INTERVAL
 
         # This populates a cache of maps/rooms so we have the information
         # even for maps that are inactive but is a no-op if we already have

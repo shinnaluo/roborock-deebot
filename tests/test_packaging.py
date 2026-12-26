@@ -903,3 +903,32 @@ def test_vacuum_fan_speeds_have_state_translations():
         states = segment["fan_speed"]["state"]
         missing = [value for value in VACUUM_FAN_SPEEDS if value not in states]
         assert not missing, f"{path.name} misses fan speed states: {missing}"
+
+
+def test_the_first_map_refresh_is_not_swallowed_by_the_rate_floor():
+    """The setup pass must backdate the map attempt past the rate floor.
+
+    `last_update_state` starts out as `None`, so the very first poll always
+    counts as a state change. That path is gated by `V1_MAP_REFRESH_MIN_INTERVAL`,
+    so recording "now" in `_async_setup` would keep the first change inside the
+    floor and drop it: a docked robot would then show no map until it happened to
+    change state again.
+    """
+    tree = ast.parse((INTEGRATION / "coordinator.py").read_text(encoding="utf-8"))
+    setup = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name == "_async_setup"
+    )
+    assignments = [
+        node
+        for node in ast.walk(setup)
+        if isinstance(node, ast.Assign)
+        and isinstance(node.targets[0], ast.Attribute)
+        and node.targets[0].attr == "_last_home_update_attempt"
+    ]
+    assert assignments, "_async_setup has to record the map attempt"
+    rhs = ast.unparse(assignments[0].value)
+    assert "utcnow() -" in rhs, rhs
+    assert "V1_MAP_REFRESH_MIN_INTERVAL" in rhs, rhs
