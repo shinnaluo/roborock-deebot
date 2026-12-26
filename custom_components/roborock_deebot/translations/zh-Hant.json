@@ -226,6 +226,7 @@
                     "off": "\u95dc\u9589",
                     "slight": "\u8f15\u5fae",
                     "smart_mode": "SmartPlan",
+                    "smart_water": "\u667a\u6167\u6c34\u91cf",
                     "standard": "\u6a19\u6e96",
                     "vac_followed_by_mop": "\u5148\u6383\u5730\u5f8c\u62d6\u5730"
                 }
@@ -426,10 +427,14 @@
             "dock_error": {
                 "name": "\u5145\u96fb\u5ea7\u932f\u8aa4",
                 "state": {
+                    "auto_empty_dock_fan_error": "\u81ea\u52d5\u96c6\u5875\u98a8\u6a5f\u6545\u969c",
+                    "auto_empty_dock_voltage_error": "\u81ea\u52d5\u96c6\u5875\u96fb\u58d3\u6545\u969c",
                     "cleaning_tank_full_or_blocked": "\u96c6\u5875\u76d2\u5df2\u6eff\u6216\u5835\u585e",
                     "dirty_tank_latch_open": "\u5ee2\u6c34\u69fd\u9580\u5df2\u958b\u555f",
                     "duct_blockage": "\u7ba1\u9053\u963b\u585e",
+                    "maintenance_brush_jammed": "\u7dad\u8b77\u5237\u5361\u4f4f",
                     "no_dustbin": "\u96c6\u5875\u76d2\u5df2\u79fb\u9664",
+                    "no_dustbin_or_filter": "\u7121\u96c6\u5875\u76d2\u6216\u6ffe\u7db2",
                     "ok": "\u78ba\u5b9a",
                     "waste_water_tank_full": "\u5ee2\u6c34\u7bb1\u5df2\u6eff",
                     "water_empty": "\u6c34\u69fd\u5df2\u4e7e"

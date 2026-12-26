@@ -288,6 +288,53 @@ def test_mop_intensity_translation_covers_every_slide_mode():
         assert not missing, f"{name} 缺少拖地强度文案: {missing}"
 
 
+def test_dock_error_translation_covers_every_code():
+    """Every dock error the library can report needs a label.
+
+    `_dock_error_value_fn` returns `dock_error_status.name`, and the sensor's
+    options are `RoborockDockErrorCode.keys()`, which lists twelve members. The
+    translation only carried seven of them, so a dock reporting the auto-empty
+    fan or voltage failure, a jammed maintenance brush or a missing
+    dustbin/filter left the sensor showing the bare key in any language. The
+    list is hardcoded here because the tests run without the roborock library.
+    """
+    dock_codes = [
+        "auto_empty_dock_fan_error",
+        "auto_empty_dock_voltage_error",
+        "cleaning_tank_full_or_blocked",
+        "dirty_tank_latch_open",
+        "duct_blockage",
+        "maintenance_brush_jammed",
+        "no_dustbin",
+        "no_dustbin_or_filter",
+        "ok",
+        "waste_water_tank_full",
+        "water_empty",
+    ]
+    # `unknown` (-1) is the sentinel Home Assistant renders as its own unknown
+    # state, so it deliberately has no string.
+    for name in ("strings.json", "translations/en.json", "translations/zh-Hans.json", "translations/zh-Hant.json"):
+        data = json.loads((REPO_ROOT / "custom_components" / "roborock_deebot" / name).read_text(encoding="utf-8"))
+        states = data["entity"]["sensor"]["dock_error"]["state"]
+        missing = [code for code in dock_codes if code not in states]
+        assert not missing, f"{name} 缺少基座错误文案: {missing}"
+
+
+def test_mop_intensity_translation_covers_smart_water():
+    """`water_mode_name` reports `smart_water` for code 210, the P30 Pro's mode.
+
+    `get_water_slide_mode_name` resolves 210 to `WaterModes.SMART_WATER`, whose
+    display name is `smart_water` — outside the eight slide modes, so the
+    sibling test above does not cover it. Without a string the select shows the
+    bare word `smart_water` in a Chinese UI.
+    """
+    for name in ("en.json", "zh-Hans.json", "zh-Hant.json"):
+        states = json.loads((TRANSLATIONS / name).read_text(encoding="utf-8"))[
+            "entity"
+        ]["select"]["mop_intensity"]["state"]
+        assert "smart_water" in states, f"{name} 缺少智能水量文案"
+
+
 def test_services_target_the_forked_domain():
     """Every service must let you pick this integration's vacuum entities.
 

@@ -226,6 +226,7 @@
           "off": "[%key:common::state::off%]",
           "slight": "Slight",
           "smart_mode": "[%key:component::roborock::entity::select::mop_mode::state::smart_mode%]",
+          "smart_water": "Smart water",
           "standard": "[%key:component::roborock::entity::select::mop_mode::state::standard%]",
           "vac_followed_by_mop": "Vacuum followed by mop"
         }
@@ -426,10 +427,14 @@
       "dock_error": {
         "name": "Dock error",
         "state": {
+          "auto_empty_dock_fan_error": "Auto-empty dock fan error",
+          "auto_empty_dock_voltage_error": "Auto-empty dock voltage error",
           "cleaning_tank_full_or_blocked": "Cleaning tank full or blocked",
           "dirty_tank_latch_open": "Dirty tank latch open",
           "duct_blockage": "Duct blockage",
+          "maintenance_brush_jammed": "Maintenance brush jammed",
           "no_dustbin": "No dustbin",
+          "no_dustbin_or_filter": "No dustbin or filter",
           "ok": "Ok",
           "waste_water_tank_full": "Waste water tank full",
           "water_empty": "Water empty"

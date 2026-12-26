@@ -221,6 +221,7 @@
           "off": "关闭",
           "slight": "轻微",
           "smart_mode": "智能计划",
+          "smart_water": "智能水量",
           "standard": "标准",
           "vac_followed_by_mop": "先吸尘再拖地"
         }
@@ -421,10 +422,14 @@
       "dock_error": {
         "name": "基座出错",
         "state": {
+          "auto_empty_dock_fan_error": "自动集尘风机故障",
+          "auto_empty_dock_voltage_error": "自动集尘电压故障",
           "cleaning_tank_full_or_blocked": "清扫槽已满或堵塞",
           "dirty_tank_latch_open": "脏水箱锁打开",
           "duct_blockage": "管道堵塞",
+          "maintenance_brush_jammed": "维护刷被卡住",
           "no_dustbin": "没有垃圾桶",
+          "no_dustbin_or_filter": "没有尘盒或滤网",
           "ok": "确定",
           "waste_water_tank_full": "废水箱已满",
           "water_empty": "水空了"
