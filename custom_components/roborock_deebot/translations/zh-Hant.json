@@ -191,7 +191,8 @@
                     "balanced": "\u5e73\u8861",
                     "light": "\u8f15\u5ea6",
                     "max": "\u6700\u9ad8",
-                    "smart": "\u667a\u80fd"
+                    "smart": "\u667a\u80fd",
+                    "unknown": "\u672a\u77e5"
                 }
             },
             "mode": {

@@ -191,7 +191,8 @@
           "balanced": "[%key:component::roborock::entity::vacuum::roborock::state_attributes::fan_speed::state::balanced%]",
           "light": "Light",
           "max": "[%key:component::roborock::entity::select::mop_intensity::state::max%]",
-          "smart": "Smart"
+          "smart": "Smart",
+          "unknown": "Unknown"
         }
       },
       "mode": {

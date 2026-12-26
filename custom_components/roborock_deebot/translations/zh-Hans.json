@@ -186,7 +186,8 @@
           "balanced": "均衡",
           "light": "轻",
           "max": "最大",
-          "smart": "智能"
+          "smart": "智能",
+          "unknown": "未知"
         }
       },
       "mode": {

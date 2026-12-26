@@ -191,7 +191,8 @@
                     "balanced": "Balanced",
                     "light": "Light",
                     "max": "Max",
-                    "smart": "Smart"
+                    "smart": "Smart",
+                    "unknown": "Unknown"
                 }
             },
             "mode": {
