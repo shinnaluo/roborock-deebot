@@ -51,3 +51,9 @@ def activity():
 def select_options():
     """Return the select option-list module."""
     return _load_pure_module("select_options")
+
+
+@pytest.fixture(scope="session")
+def segment_ids():
+    """Return the segment id parsing module."""
+    return _load_pure_module("segment_ids")

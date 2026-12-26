@@ -42,6 +42,12 @@ from .entity import (
     RoborockCoordinatedEntityB01Q10,
     RoborockCoordinatedEntityV1,
 )
+from .segment_ids import (
+    InvalidSegmentId,
+    format_segment_id,
+    parse_room_id,
+    parse_segment_id,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -175,7 +181,7 @@ class RoborockVacuum(RoborockCoordinatedEntityV1, StateVacuumEntity):
             # No area mapping has been configured yet; nothing to check.
             return
         current_ids = {
-            f"{map_flag}_{room.segment_id}"
+            format_segment_id(map_flag, room.segment_id)
             for map_flag, map_info in self._home_trait.home_map_info.items()
             for room in map_info.rooms
         }
@@ -291,7 +297,7 @@ class RoborockVacuum(RoborockCoordinatedEntityV1, StateVacuumEntity):
             return []
         return [
             Segment(
-                id=f"{map_flag}_{room.segment_id}",
+                id=format_segment_id(map_flag, room.segment_id),
                 name=room.name,
                 group=map_info.name,
             )
@@ -302,10 +308,14 @@ class RoborockVacuum(RoborockCoordinatedEntityV1, StateVacuumEntity):
     @override
     async def async_clean_segments(self, segment_ids: list[str], **kwargs: Any) -> None:
         """Clean the specified segments."""
-        parsed: list[tuple[int, int]] = []
-        for seg_id in segment_ids:
-            map_flag_str, room_id_str = seg_id.split("_", maxsplit=1)
-            parsed.append((int(map_flag_str), int(room_id_str)))
+        try:
+            parsed = [parse_segment_id(seg_id) for seg_id in segment_ids]
+        except InvalidSegmentId as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="segment_id_parse_error",
+                translation_placeholders={"segment_id": err.segment_id},
+            ) from err
 
         # Segments from other maps are silently ignored; only segments
         # belonging to the currently active map are cleaned.
@@ -627,17 +637,14 @@ class RoborockQ7Vacuum(RoborockCoordinatedEntityB01Q7, StateVacuumEntity):
                 translation_domain=DOMAIN,
                 translation_key="map_failure",
             )
-        parsed: list[tuple[int, int]] = []
-        for seg_id in segment_ids:
-            try:
-                map_id_str, room_id_str = seg_id.split("_", maxsplit=1)
-                parsed.append((int(map_id_str), int(room_id_str)))
-            except ValueError as err:
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN,
-                    translation_key="segment_id_parse_error",
-                    translation_placeholders={"segment_id": seg_id},
-                ) from err
+        try:
+            parsed = [parse_segment_id(seg_id) for seg_id in segment_ids]
+        except InvalidSegmentId as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="segment_id_parse_error",
+                translation_placeholders={"segment_id": err.segment_id},
+            ) from err
         current_map_id = self.coordinator.api.map.current_map_id
         current_map_segments = [
             room_id for map_id, room_id in parsed if map_id == current_map_id
@@ -832,9 +839,15 @@ class RoborockQ10Vacuum(RoborockCoordinatedEntityB01Q10, StateVacuumEntity):
     async def async_clean_segments(self, segment_ids: list[str], **kwargs: Any) -> None:
         """Clean the specified segments."""
         try:
-            await self.coordinator.api.vacuum.clean_segments(
-                [int(seg_id) for seg_id in segment_ids]
-            )
+            room_ids = [parse_room_id(seg_id) for seg_id in segment_ids]
+        except InvalidSegmentId as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="segment_id_parse_error",
+                translation_placeholders={"segment_id": err.segment_id},
+            ) from err
+        try:
+            await self.coordinator.api.vacuum.clean_segments(room_ids)
         except RoborockException as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
