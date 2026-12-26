@@ -53,7 +53,7 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 - **`manifest.json` 里的 `homeassistant` 键**：它不是 manifest 的合法字段，hassfest 会判失败；版本门槛只该写在 `hacs.json`。
 - **旧条目迁移失败不再抛裸 `KeyError`**：1.3.x 留下的条目现在会明确提示「请删除后重新添加」。
 - **单测不再需要装 Home Assistant**：`conftest.py` 直接按文件加载纯逻辑模块，CI 的 tests job 只装 pytest + pyyaml（`services.yaml` 校验要用）也能跑；
-  新增 `poll_policy` 11 项断言与 `packaging` 校验（manifest 字段、翻译键一致性、真空状态键前缀）。
+  新增 `poll_policy` 10 项断言与 `packaging` 校验（manifest 字段、翻译键一致性、真空状态键前缀）。
 
 ## 2.0.2：修掉审计出来的问题
 
@@ -63,7 +63,7 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 | --- | --- | --- |
 | 致命 | `vacuum.py` 里 `except TypeError, ValueError, OverflowError:` 是 Python 2 写法，整个文件无法编译，真空平台加载不起来 | 改成括号元组；这类错误本地 `py_compile` 已加入检查 |
 | 功能 | 状态表只覆盖 23/43 个状态码，6301–6310 的拖地状态、`washing_the_mop_2`、`patrol`、`locked` 等全部没有映射，拖地时 `vacuum.state` 显示 unknown | 状态表迁到 `activity.py`（纯数据，可单测），覆盖除 `unknown` 外的 42 个状态码 |
-| 功能 | `task_active` 同样漏掉整组拖地状态与 `docking`，一次拖地全程读成「无任务」 | 补齐 13 个中间态，并把 `in_cleaning=4`（建图中）也算作进行中 |
+| 功能 | `task_active` 同样漏掉整组拖地状态与 `docking`，一次拖地全程读成「无任务」 | 补齐 13 个中间态，并把裸值 `4` 也按进行中处理（协议里 4 表示建图，但库 7.26.1 没有这个成员、会折成 `unknown`，所以 4 只是给未过枚举的裸 int 留的防御项） |
 | 功能 | `status` 诊断传感器用 `display_name`（`washing_the_mop_2` 被折成 `washing_the_mop`），与 `options` 不一致；翻译表里 8 个死键、13 个缺键 | 改用枚举名，翻译表与枚举对齐（含 6301–6310） |
 | 体验 | 地图实体 `unique_id` 用地图名，App 里改一次名就多一个实体 | 改用 map flag，并在建实体前把旧 id 迁移过去 |
 | 体验 | 每条命令都 `async_refresh()`，连发三条命令 = 三轮全量轮询 | 换成防抖的 `async_request_refresh()` |
@@ -86,7 +86,7 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 | 功能 | `repeats` 原样塞进 `app_zoned_clean`：HA 服务的 `repeats` 是**额外遍数**，协议第 5 参数是**总遍数** | 改成 `repeats + 1`，与同一个文件里 Q7 分支的 `clean_count` 口径一致 |
 | 功能 | `binary_sensor.in_cleaning` 直接返回 `RoborockInCleaning`，`unknown = -1` 是 truthy，库判不出时传感器亮「运行中」 | 加 `task_state.in_cleaning_is_active()`：`None` 仍为未知，`0` 与 `-1` 都是关 |
 | 功能 | `resolve_dock_error` 按钮把 `unknown(-1)` 当成「有错误要解」，真给机器下发 `RESOLVE_ERROR` + `error_code=-1` | 加 `task_state.dock_error_is_resolvable()`，只接受 `ok(0)` 以外的真实错误码 |
-| 功能 | `select.water_box_mode`（拖地强度）的 `options` 用了成员名，而取值与命令反查的都是 display_name，水滑 8 档里 4 档名字不同 → 显示空、选这几档报 KeyError | `options` 改用 display_name（对 P30 Pro 零变化） |
+| 功能 | 拖地强度选择器（实体键 `water_box_mode`，界面名与 entity_id 走 `mop_intensity`）的 `options` 用了成员名，而取值与命令反查的都是 display_name，水滑 8 档里 4 档名字不同 → 显示空、选这几档报 KeyError | `options` 改用 display_name（对 P30 Pro 零变化） |
 | 功能 | A01 洗地机的错误传感器：`DyadError` 18 个成员只有 17 个 `keys()`（`20007`/`20008` 共用），库上报 `20008` 时抛 ValueError | 取值改用 `DYAD_ERROR_NAMES`（18 个成员名） |
 | 功能 | `manifest.json` 少了 `dhcp` 匹配，`config_flow` 里的 `async_step_dhcp` 成了死代码，路由器发现不到设备 | 补回 `249E7D*`、`B04A39*`、`roborock-*` 三条 |
 | 体验 | `services.yaml` 四处的 `integration: roborock` 没跟着域名改，HA 用它过滤服务实体选择器 → UI 与自动化里选不到本集成的实体 | 统一改成 `roborock_deebot` |
