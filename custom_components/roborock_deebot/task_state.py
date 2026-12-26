@@ -18,8 +18,11 @@ duration.
 from __future__ import annotations
 
 #: ``Status.in_cleaning`` values that mean "the task is not finished yet".
-#: 0 = complete, 1 = global clean, 2 = zone clean, 3 = segment clean,
-#: 4 = building a map (``vacuum.async_start`` resumes it the same way).
+#: 0 = complete, 1 = global clean, 2 = zone clean, 3 = segment clean.
+#: The protocol also uses 4 for "building a map", but ``python-roborock`` 7.26.1
+#: has no member for it: ``RoborockEnum._missing_`` folds an undefined code to
+#: ``unknown`` (-1) before it reaches us, so 4 is unreachable in practice and is
+#: only kept for a raw int that never went through the enum.
 ACTIVE_IN_CLEANING = frozenset({1, 2, 3, 4})
 
 #: ``Status.state`` names that only occur while a task is still unfinished.

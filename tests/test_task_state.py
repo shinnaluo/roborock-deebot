@@ -89,8 +89,16 @@ def test_mopping_sub_states_are_active(task_state):
 
 
 def test_building_a_map_is_active(task_state):
-    """`in_cleaning == 4` is the map building task `async_start` can resume."""
+    """A running map build counts as a task.
+
+    The protocol uses ``in_cleaning == 4`` for it, but ``python-roborock`` folds
+    any undefined code to ``unknown`` (-1) through ``RoborockEnum._missing_``,
+    so in practice the state name is what carries this case. The literal 4 stays
+    in the set only as a defensive entry for a raw int.
+    """
+    assert task_state.task_is_active(state="mapping", in_cleaning=None)
     assert task_state.task_is_active(state="mapping", in_cleaning=4)
+    assert not task_state.task_is_active(state="idle", in_cleaning=None)
 
 
 def test_active_states_are_disjoint_from_idle_states(task_state):
