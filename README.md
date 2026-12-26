@@ -27,7 +27,7 @@
 | 实体数量 | 约 40 个 | 约 90 个（含耗材寿命、清洗/烘干、避障、洗地机、洗衣机） |
 | 服务 | `send_command` 等透传 | 4 个服务：`get_maps`、`get_vacuum_current_position` 带返回值，`set_vacuum_goto_position`、`set_vacuum_zoned_cleaning` 是动作 |
 | 新机型 | 需要自己在 `capabilities.py` 里兜底 dock 码、水量码、机型白名单 | 上游已内置 `roborock.vacuum.a306`（P30 Pro）、`type_49_dock`、`SMART_WATER` |
-| 弃用告警 | 逐条手工清 | 跟随官方组件，本身不带弃用写法 |
+| 弃用告警 | 逐条手工清 | 跟随官方组件：被「Mop drying」开关取代的 `mop_drying` 二值传感器会发 HA「修复」提示，标注 `2027.3.0` 移除（`util.py` 的 `DEPRECATED_REMOVAL_VERSION`），用户禁用该实体且没有自动化引用后才真正删 |
 
 P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`）在 7.26.1 里已经是原生支持，
 1.3.0 里那三处「未知码兜底」的补丁不再需要——这也是换地基最直接的收益。
