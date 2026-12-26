@@ -213,3 +213,31 @@ def test_the_dock_error_button_uses_the_sanitizer():
     ).read_text(encoding="utf-8")
     assert "if not (dock_error := self._status.dock_error_status):" not in source
     assert "dock_error_is_resolvable(dock_error)" in source
+
+
+def test_binary_state_keeps_missing_fields_unknown(task_state):
+    """A field the device never sent must read as unknown, not as off."""
+    assert task_state.binary_state(None) is None
+    # `in_cleaning_is_active(None)` documents "missing -> unknown binary sensor".
+    assert task_state.binary_state(task_state.in_cleaning_is_active(None)) is None
+
+
+def test_binary_state_maps_reported_values_to_on_and_off(task_state):
+    """Reported values keep their on/off meaning, including the -1 sentinel."""
+    assert task_state.binary_state(True) is True
+    assert task_state.binary_state(1) is True
+    assert task_state.binary_state(False) is False
+    assert task_state.binary_state(0) is False
+    assert task_state.binary_state(task_state.in_cleaning_is_active(-1)) is False
+
+
+def test_the_binary_sensor_platform_keeps_unknown_as_unknown():
+    """`bool(value_fn(...))` would turn a missing field into "off"."""
+    source = (
+        Path(__file__).parents[1]
+        / "custom_components"
+        / "roborock_deebot"
+        / "binary_sensor.py"
+    ).read_text(encoding="utf-8")
+    assert "bool(self.entity_description.value_fn(data))" not in source
+    assert "binary_state(self.entity_description.value_fn(data))" in source

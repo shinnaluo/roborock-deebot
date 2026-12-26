@@ -108,6 +108,20 @@ def task_is_active(
         return True
     return _state_name(state) in ACTIVE_STATE_NAMES
 
+
+def binary_state(value: object | None) -> bool | None:
+    """Turn a raw value into an on/off flag, keeping ``None`` as unknown.
+
+    ``bool(None)`` is ``False``, so a plain ``bool(value_fn(data))`` reports a
+    missing data point as "off". For ``clean_fluid_empty`` that reads as "the
+    clean water tank still has water" and for ``in_cleaning`` as "no cleanup
+    running", while the field was simply not reported. The binary sensor
+    renders ``None`` as *unknown*, which is what a missing field means.
+    """
+    if value is None:
+        return None
+    return bool(value)
+
 #: ``RoborockDockErrorCode`` values that carry no error to resolve: ``ok`` is
 #: ``0`` and ``unknown`` is ``-1``. Both are truthy-or-not traps for a plain
 #: ``if not dock_error`` test, since ``unknown`` is truthy in Python and only

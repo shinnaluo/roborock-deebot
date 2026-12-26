@@ -31,7 +31,7 @@ from .coordinator import (
 )
 from .entity import RoborockCoordinatedEntityA01, RoborockCoordinatedEntityV1
 from .models import DeviceState
-from .task_state import in_cleaning_is_active, task_is_active
+from .task_state import binary_state, in_cleaning_is_active, task_is_active
 from .util import deprecate_entity
 
 PARALLEL_UPDATES = 0
@@ -275,7 +275,9 @@ class RoborockBinarySensorEntity(RoborockCoordinatedEntityV1, BinarySensorEntity
     def is_on(self) -> bool | None:
         """Return the value reported by the sensor."""
         if (data := self.coordinator.data) is not None:
-            return bool(self.entity_description.value_fn(data))
+            # A description may report None for a field the device did not
+            # send; `binary_state` keeps that as unknown instead of "off".
+            return binary_state(self.entity_description.value_fn(data))
         return None
 
 
