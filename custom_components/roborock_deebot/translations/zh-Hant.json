@@ -1,6 +1,7 @@
 {
     "config": {
         "abort": {
+            "already_configured": "\u88dd\u7f6e\u5df2\u8a2d\u5b9a",
             "already_configured_account": "\u5e33\u865f\u5df2\u7d93\u8a2d\u5b9a\u5b8c\u6210",
             "wrong_account": "\u932f\u8aa4\u5e33\u865f\uff1a\u8acb\u4f7f\u7528\u6b63\u78ba\u5e33\u865f\u9032\u884c\u8a8d\u8b49\u3002"
         },
@@ -85,6 +86,9 @@
                     "on": "\u8017\u76e1"
                 }
             },
+            "task_active": {
+                "name": "\u4efb\u52d9\u9032\u884c\u4e2d"
+            },
             "water_box_attached": {
                 "name": "\u6c34\u7bb1\u5df2\u5b89\u88dd"
             },
@@ -139,7 +143,11 @@
         },
         "select": {
             "cleaning_cycles": {
-                "name": "\u6e05\u6383\u9031\u671f"
+                "name": "\u6e05\u6383\u9031\u671f",
+                "state": {
+                    "one": "1 \u6b21",
+                    "two": "2 \u6b21"
+                }
             },
             "cleaning_mode": {
                 "name": "\u6e05\u6383\u6a21\u5f0f",
@@ -354,6 +362,7 @@
                 "state": {
                     "battery_temperature_protection": "\u96fb\u6c60\u6eab\u5ea6\u4fdd\u8b77",
                     "battery_temperature_protection_e0": "\u6eab\u5ea6\u4fdd\u8b77",
+                    "battery_temperature_protection_2": "\u96fb\u6c60\u6eab\u5ea6\u4fdd\u8b77\uff08\u6b21\u8981\uff09",
                     "battery_under_10": "\u96fb\u6c60\u96fb\u91cf\u4f4e\u65bc 10%",
                     "clean_head_entangled": "\u6e05\u6f54\u982d\u7e8f\u7e5e",
                     "clean_head_too_hot": "\u6e05\u6f54\u982d\u904e\u71b1",
@@ -733,6 +742,9 @@
         }
     },
     "exceptions": {
+        "legacy_entry": {
+            "message": "\u8a72\u6574\u5408\u689d\u76ee\u7531\u820a\u7248\u672c\u5efa\u7acb\uff0c\u7121\u6cd5\u7e7c\u7e8c\u4f7f\u7528\u3002\u8acb\u522a\u9664\u8a72\u689d\u76ee\u5f8c\u91cd\u65b0\u65b0\u589e\u6574\u5408\u3002"
+        },
         "button_press_failed": {
             "message": "\u6309\u4e0b\u6309\u9215\u5931\u6557"
         },
