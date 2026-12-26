@@ -716,3 +716,30 @@ def test_chinese_strings_punctuate_cleanly(filename):
         if "\n，" in value:
             problems.append(f"{path}: comma on its own line")
     assert not problems, problems[:5]
+
+
+def _leaf_strings(data: dict, prefix: str = ""):
+    for key, value in data.items():
+        path = f"{prefix}{key}"
+        if isinstance(value, dict):
+            yield from _leaf_strings(value, f"{path}.")
+        elif isinstance(value, str):
+            yield path, value
+
+
+def test_translation_values_are_never_blank():
+    """A blank value is not a missing translation, so nothing falls back.
+
+    `ga.json` shipped `entity.select.cleaning_cycles.state.two` as `""` next to
+    its sibling `"one": "1x"`, which left the Irish UI with an empty state for
+    the repeat-twice option. Home Assistant treats an empty string as a value
+    that exists, so it never falls back to English.
+    """
+    files = [INTEGRATION / "strings.json", *(sorted(TRANSLATIONS.glob("*.json")))]
+    offenders = [
+        f"{path.name}:{key}"
+        for path in files
+        for key, value in _leaf_strings(json.loads(path.read_text(encoding="utf-8")))
+        if not value.strip()
+    ]
+    assert not offenders, f"blank translation values: {offenders}"
