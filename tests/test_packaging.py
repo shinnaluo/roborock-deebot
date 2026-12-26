@@ -743,3 +743,45 @@ def test_translation_values_are_never_blank():
         if not value.strip()
     ]
     assert not offenders, f"blank translation values: {offenders}"
+
+
+def test_every_v1_trait_write_refreshes_the_coordinator():
+    """V1 trait setters never tell Home Assistant that the value changed.
+
+    `SoundVolumeTrait.set_volume` only assigns the new volume locally and
+    `DoNotDisturbTrait.set_dnd_timer` / `ValleyElectricityTimerTrait.set_timer`
+    call `refresh()` on the trait itself; none of them reaches Home Assistant,
+    and those three traits all sit in the ten minute slow refresh group. A write
+    path that only calls the setter therefore left the widget on the old value.
+    """
+    refresh_calls = {"async_request_refresh", "async_refresh"}
+    offenders = []
+    for name in ("number.py", "time.py"):
+        tree = ast.parse((INTEGRATION / name).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            # Push-based traits already write the state through a listener, so
+            # a Q10 entity that registers one needs no extra coordinator refresh.
+            if "add_update_listener" in {
+                child.func.attr
+                for child in ast.walk(node)
+                if isinstance(child, ast.Call)
+                and isinstance(child.func, ast.Attribute)
+            }:
+                continue
+            for item in node.body:
+                if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                if not item.name.startswith("async_set_"):
+                    continue
+                called = {
+                    child.func.attr
+                    for child in ast.walk(item)
+                    if isinstance(child, ast.Call)
+                    and isinstance(child.func, ast.Attribute)
+                }
+                if called & refresh_calls:
+                    continue
+                offenders.append(f"{name}:{item.lineno} {node.name}.{item.name}")
+    assert not offenders, f"writes that never refresh the coordinator: {offenders}"

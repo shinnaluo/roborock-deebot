@@ -24,7 +24,7 @@ from .coordinator import (
     RoborockCoordinatorType,
     RoborockDataUpdateCoordinator,
 )
-from .entity import RoborockCoordinatedEntityB01Q10, RoborockEntityV1
+from .entity import RoborockCoordinatedEntityB01Q10, RoborockCoordinatedEntityV1
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -143,7 +143,7 @@ async def async_setup_entry(
     )
 
 
-class RoborockNumberEntity(RoborockEntityV1, NumberEntity):
+class RoborockNumberEntity(RoborockCoordinatedEntityV1, NumberEntity):
     """A class to set options on a Roborock vacuum with fixed options."""
 
     entity_description: RoborockNumberDescription
@@ -157,10 +157,8 @@ class RoborockNumberEntity(RoborockEntityV1, NumberEntity):
     ) -> None:
         """Create a number entity."""
         self.entity_description = entity_description
-        super().__init__(
-            unique_id, coordinator.device_info, api=coordinator.properties_api.command
-        )
         self._trait = trait
+        super().__init__(unique_id, coordinator)
 
     @property
     @override
@@ -178,6 +176,11 @@ class RoborockNumberEntity(RoborockEntityV1, NumberEntity):
                 translation_domain=DOMAIN,
                 translation_key="update_options_failed",
             ) from err
+        # `SoundVolumeTrait.set_volume` only assigns the new volume locally and
+        # never notifies Home Assistant, and this trait is in the slow refresh
+        # group, so without this the widget kept the old level for up to ten
+        # minutes and users re-sent the command.
+        await self.coordinator.async_request_refresh()
 
 
 class RoborockNumberEntityQ10(RoborockCoordinatedEntityB01Q10, NumberEntity):

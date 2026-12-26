@@ -23,7 +23,7 @@ from .coordinator import (
     RoborockCoordinatorType,
     RoborockDataUpdateCoordinator,
 )
-from .entity import RoborockEntityV1
+from .entity import RoborockCoordinatedEntityV1
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -153,7 +153,7 @@ async def async_setup_entry(
     )
 
 
-class RoborockTimeEntity(RoborockEntityV1, TimeEntity):
+class RoborockTimeEntity(RoborockCoordinatedEntityV1, TimeEntity):
     """A class to set time options on a Roborock vacuum."""
 
     entity_description: RoborockTimeDescription
@@ -167,10 +167,8 @@ class RoborockTimeEntity(RoborockEntityV1, TimeEntity):
     ) -> None:
         """Create a time entity."""
         self.entity_description = entity_description
-        super().__init__(
-            unique_id, coordinator.device_info, api=coordinator.properties_api.command
-        )
         self._trait = trait
+        super().__init__(unique_id, coordinator)
 
     @property
     @override
@@ -188,3 +186,7 @@ class RoborockTimeEntity(RoborockEntityV1, TimeEntity):
                 translation_domain=DOMAIN,
                 translation_key="update_options_failed",
             ) from err
+        # `set_dnd_timer` / `set_timer` refresh the trait and move on without
+        # telling Home Assistant, and both traits sit in the slow refresh group,
+        # so the picker kept the old time for up to ten minutes after a change.
+        await self.coordinator.async_request_refresh()
