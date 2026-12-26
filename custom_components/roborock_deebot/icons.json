@@ -13,6 +13,9 @@
       "mop_drying_status": {
         "default": "mdi:heat-wave"
       },
+      "task_active": {
+        "default": "mdi:progress-clock"
+      },
       "water_box_attached": {
         "default": "mdi:water"
       },

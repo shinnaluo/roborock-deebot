@@ -104,7 +104,7 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
   逻辑放在 `task_state.py` 里可单测。
 - **中文翻译**：`translations/` 下 50 个语言文件来自 HA 官方构建，`zh-Hans` 额外补了新实体的键。
 - **品牌图标**：`custom_components/roborock_deebot/brand/` 下的 `icon.png` 与 `icon@2x.png`（仓库根没有 `brand/` 目录），HACS 与设备页面能正常显示。
-- **单测与 CI**：`tests/` 下 `activity`、`task_state`、`poll_policy`、`packaging` 四组纯逻辑测试 + GitHub Actions（ruff + pytest），改逻辑不再靠肉眼。
+- **单测与 CI**：`tests/` 下 `activity`、`task_state`、`poll_policy`、`packaging`、`select_options`、`segment_ids` 六组纯逻辑测试 + GitHub Actions（ruff + pytest），改逻辑不再靠肉眼。
 
 ## 安装
 
@@ -136,8 +136,10 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 
 ## 与官方集成的关系
 
-2.0.0 的代码 95% 来自 `home-assistant/core` 的 `roborock` 组件，差异只有：domain 改名、`task_active`
-传感器、中文键、品牌图、CI。换句话说，**官方修好的 bug 我这边可以直接跟，不用再自己扛协议细节**。
+2.0.0 的代码 95% 来自 `home-assistant/core` 的 `roborock` 组件，当时差异只有：domain 改名、`task_active`
+传感器、中文键、品牌图、CI；2.0.1 之后又叠了轮询降频、把「设备当前报出的档位」并进可选列表、
+段位 ID 严格校验这三处，都拆成了不带 Home Assistant 依赖的纯逻辑模块（见上方「保留的自有增量」）。
+换句话说，**官方修好的 bug 我这边可以直接跟，不用再自己扛协议细节**。
 如果你只需要官方已有的一切、且不介意 domain 叫 `roborock`，用内置集成即可；这个项目的价值在于
 「官方那一套 + 一点自己的判断」，且不受 HA 内置组件发布节奏约束。
 
