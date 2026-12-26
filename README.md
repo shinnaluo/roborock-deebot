@@ -74,6 +74,26 @@ P30 Pro 这一代机型（`a306`、固件 02.23.52、V1 协议、`dock_type=49`�
 | CI | 分支从未跑过 CI，三个 Release 都没有 zip 产物；`release.yml` 会把 tag 名原样写进 version | 已启用 Actions；工作流去掉 `v` 前缀并校验 semver，失败即报错 |
 | 文档 | README 写「与官方库版本不同会互相覆盖」，实际两边都是 7.26.1 | 改正为「今天同版可共存，等官方升级库才会冲突」 |
 
+## 2.0.3：一轮夜间的逐项对账（枚举、取值域、服务选择器）
+
+2.0.2 发出去之后，对着 `python-roborock` 7.26.1 的源码把每个「本仓填的值」和「库真正接受的域」逐条对了一遍，
+又清掉一批只在特定状态码 / 特定档位才触发的坑：
+
+| 级别 | 问题 | 处理 |
+| --- | --- | --- |
+| 致命 | `sensor.status` 的 `options` 取 `RoborockStateCode.keys()`（42），而取值报的是 43 个枚举名 —— `washing_the_mop_2`(25) 与 `washing_the_mop`(23) 共用 display_name 被折叠。HA 对「值不在 options 里」直接抛 ValueError，P30 Pro 每次中途回洗都必然撞 | `options` 改用 `activity.STATE_NAMES`（43 个枚举名），与取值同源 |
+| 功能 | `repeats` 原样塞进 `app_zoned_clean`：HA 服务的 `repeats` 是**额外遍数**，协议第 5 参数是**总遍数** | 改成 `repeats + 1`，与同一个文件里 Q7 分支的 `clean_count` 口径一致 |
+| 功能 | `binary_sensor.in_cleaning` 直接返回 `RoborockInCleaning`，`unknown = -1` 是 truthy，库判不出时传感器亮「运行中」 | 加 `task_state.in_cleaning_is_active()`：`None` 仍为未知，`0` 与 `-1` 都是关 |
+| 功能 | `resolve_dock_error` 按钮把 `unknown(-1)` 当成「有错误要解」，真给机器下发 `RESOLVE_ERROR` + `error_code=-1` | 加 `task_state.dock_error_is_resolvable()`，只接受 `ok(0)` 以外的真实错误码 |
+| 功能 | `select.water_box_mode`（拖地强度）的 `options` 用了成员名，而取值与命令反查的都是 display_name，水滑 8 档里 4 档名字不同 → 显示空、选这几档报 KeyError | `options` 改用 display_name（对 P30 Pro 零变化） |
+| 功能 | A01 洗地机的错误传感器：`DyadError` 18 个成员只有 17 个 `keys()`（`20007`/`20008` 共用），库上报 `20008` 时抛 ValueError | 取值改用 `DYAD_ERROR_NAMES`（18 个成员名） |
+| 功能 | `manifest.json` 少了 `dhcp` 匹配，`config_flow` 里的 `async_step_dhcp` 成了死代码，路由器发现不到设备 | 补回 `249E7D*`、`B04A39*`、`roborock-*` 三条 |
+| 体验 | `services.yaml` 四处的 `integration: roborock` 没跟着域名改，HA 用它过滤服务实体选择器 → UI 与自动化里选不到本集成的实体 | 统一改成 `roborock_deebot` |
+| 中文 | 2.0.2 换状态名列表时把 8 个 Q10 状态名（`sweeping`、`mopping`、`relocating`、`saving_map` 等）当死键删了，Q10 的状态传感器退回英文键 | 50 个语言文件按 `git show` 原文回填，`zh-Hans` 补 8 条、`zh-Hant` 补 8 + 13 条 |
+| 中文 | `zh-Hans` 比 `en` 少 91 个键；`mop_intensity` 的水滑档位缺 `gentle`；`already_configured` 的 abort 无文案；若干半角引号与空格错位 | 全部补齐并加守卫测试 |
+| 发布 | `hacs.json` 没声明 `zip_release` / `filename`，HACS 会去下载仓库归档，Release 里的 zip 等于白做 | 补上两项，并加测试从 `release.yml` 反查资产名 |
+| 测试 | 上述每条都只靠肉眼确认 | 各加一条守卫测试（含 AST 级别校验「传感器确实接了净化函数」），单测从 134 涨到 206 |
+
 ## 保留的自有增量
 
 换地基不等于放弃之前做的东西，下面这些是官方组件没有、继续保留的：
