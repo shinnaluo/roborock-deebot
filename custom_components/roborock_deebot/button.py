@@ -31,8 +31,6 @@ from .entity import (
     RoborockCoordinatedEntityA01,
     RoborockCoordinatedEntityB01Q10,
     RoborockCoordinatedEntityV1,
-    RoborockEntity,
-    RoborockEntityV1,
 )
 from .task_state import dock_error_is_resolvable
 
@@ -234,8 +232,15 @@ async def async_setup_entry(
     )
 
 
-class RoborockButtonEntity(RoborockEntityV1, ButtonEntity):
-    """A class to define Roborock button entities."""
+class RoborockButtonEntity(RoborockCoordinatedEntityV1, ButtonEntity):
+    """A class to define Roborock button entities.
+
+    The base is the coordinated variant on purpose: `Entity.available` is
+    `True` for a plain `RoborockEntityV1`, so these six reset buttons stayed
+    "available" when the robot was offline while every other entity of the
+    device had already gone unavailable, and pressing one only produced a
+    `command_failed` error.
+    """
 
     entity_description: RoborockButtonDescription
 
@@ -246,21 +251,13 @@ class RoborockButtonEntity(RoborockEntityV1, ButtonEntity):
         entity_description: RoborockButtonDescription,
     ) -> None:
         """Create a button entity."""
-        device_info = (
-            coordinator.dock_device_info
-            if entity_description.is_dock_entity
-            else coordinator.device_info
-        )
+        self.entity_description = entity_description
         super().__init__(
             unique_id,
-            device_info,
-            api=coordinator.properties_api.command,
+            coordinator,
+            is_dock_entity=entity_description.is_dock_entity,
         )
-        self.entity_description = entity_description
         self._consumable = coordinator.properties_api.consumables
-        # The base class is `RoborockEntityV1`, which is not a
-        # `CoordinatorEntity`, so a press has no refresh hook of its own.
-        self._coordinator = coordinator
 
     @override
     async def async_press(self) -> None:
@@ -283,7 +280,7 @@ class RoborockButtonEntity(RoborockEntityV1, ButtonEntity):
         # consumable sensors read the same trait, so without this they keep
         # showing the old wear counter until the next poll (30s local, 60s
         # cloud), which reads as "the reset did not work".
-        await self._coordinator.async_request_refresh()
+        await self.coordinator.async_request_refresh()
 
 
 class RoborockResolveDockErrorButtonEntity(RoborockCoordinatedEntityV1, ButtonEntity):
@@ -328,8 +325,12 @@ class RoborockResolveDockErrorButtonEntity(RoborockCoordinatedEntityV1, ButtonEn
         await self.coordinator.async_refresh()
 
 
-class RoborockRoutineButtonEntity(RoborockEntity, ButtonEntity):
-    """A class to define Roborock routines button entities."""
+class RoborockRoutineButtonEntity(RoborockCoordinatedEntityV1, ButtonEntity):
+    """A class to define Roborock routines button entities.
+
+    Same reasoning as `RoborockButtonEntity`: a routine button that reports
+    "available" while the robot is offline only invites a press that fails.
+    """
 
     entity_description: ButtonEntityDescription
 
@@ -339,21 +340,17 @@ class RoborockRoutineButtonEntity(RoborockEntity, ButtonEntity):
         entity_description: ButtonEntityDescription,
     ) -> None:
         """Create a button entity."""
-        super().__init__(
-            f"{entity_description.key}_{coordinator.duid_slug}",
-            coordinator.device_info,
-        )
+        super().__init__(f"{entity_description.key}_{coordinator.duid_slug}", coordinator)
         self._routine_id = int(entity_description.key)
-        self._coordinator = coordinator
         self.entity_description = entity_description
 
     @override
     async def async_press(self, **kwargs: Any) -> None:
         """Press the button."""
-        await self._coordinator.execute_routines(self._routine_id)
+        await self.coordinator.execute_routines(self._routine_id)
         # Starting a routine changes the vacuum state right away; ask for a
         # refresh so the vacuum entity does not wait for the next poll.
-        await self._coordinator.async_request_refresh()
+        await self.coordinator.async_request_refresh()
 
 
 class RoborockButtonEntityA01(RoborockCoordinatedEntityA01, ButtonEntity):

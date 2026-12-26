@@ -222,10 +222,9 @@ def test_every_button_press_refreshes_the_coordinator():
     """A press changes device state, so the button must ask for a refresh.
 
     `ConsumableTrait.reset_consumable` refreshes the trait's own values but
-    never notifies Home Assistant, and the consumable buttons are based on
-    `RoborockEntityV1` rather than `CoordinatorEntity`, so a press that does not
-    request a refresh leaves the sibling wear sensors on their previous value
-    until the next poll. `RoborockResolveDockErrorButtonEntity` already refreshes
+    never notifies Home Assistant, so a press that does not request a refresh
+    leaves the sibling wear sensors on their previous value until the next
+    poll. `RoborockResolveDockErrorButtonEntity` already refreshes
     itself; this keeps the other press paths from drifting away from it.
     """
     text = (INTEGRATION / "button.py").read_text(encoding="utf-8")
@@ -241,6 +240,43 @@ def test_every_button_press_refreshes_the_coordinator():
         if "async_request_refresh" not in segment and "async_refresh" not in segment:
             missing.append(node.lineno)
     assert not missing, f"async_press without a refresh at lines {missing}"
+
+
+PLATFORM_MODULES = (
+    "binary_sensor.py",
+    "button.py",
+    "image.py",
+    "number.py",
+    "select.py",
+    "sensor.py",
+    "switch.py",
+    "time.py",
+    "vacuum.py",
+)
+
+BARE_ENTITY_BASES = {"RoborockEntity", "RoborockEntityV1"}
+
+
+def test_no_platform_entity_bypasses_the_coordinator():
+    """Every platform entity must inherit the coordinated base class.
+
+    `Entity.available` is `True` unless something overrides it, and neither
+    `RoborockEntity` nor `RoborockEntityV1` does, so an entity built on them
+    keeps reporting "available" while the robot is offline and every
+    coordinated sibling has already gone unavailable. Both bases are also
+    plain `Entity`, which is why three separate rounds had to add a manual
+    `async_request_refresh` after a write. Only `entity.py` defines them.
+    """
+    offenders = []
+    for module in PLATFORM_MODULES:
+        text = (INTEGRATION / module).read_text(encoding="utf-8")
+        for cls in [
+            node for node in ast.walk(ast.parse(text)) if isinstance(node, ast.ClassDef)
+        ]:
+            bases = {base.id for base in cls.bases if isinstance(base, ast.Name)}
+            if bases & BARE_ENTITY_BASES:
+                offenders.append(f"{module}:{cls.lineno} {cls.name}")
+    assert not offenders, f"entities without a coordinator base: {offenders}"
 
 
 def test_every_switch_toggle_reports_its_new_state():
