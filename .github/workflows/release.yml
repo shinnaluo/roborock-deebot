@@ -38,6 +38,18 @@ jobs:
               sys.exit(f"release tag {tag!r} is not a semantic version")
           path = pathlib.Path("custom_components/roborock_deebot/manifest.json")
           data = json.loads(path.read_text(encoding="utf-8"))
+          # The tag used to overwrite the version silently. That produced a zip
+          # whose manifest said 2.0.4 while the branch still said 2.0.3: HACS
+          # reads the zip for the installed version and the branch for the
+          # available one, so it would offer a downgrade back to 2.0.3 forever.
+          # Refuse to build anything until the two agree.
+          current = data.get("version")
+          if current != version:
+              sys.exit(
+                  f"manifest version {current!r} does not match release tag "
+                  f"{tag!r}; bump the version on main first so the zip and the "
+                  "branch agree"
+              )
           data["version"] = version
           path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
           print(f"manifest version pinned to {version}")
